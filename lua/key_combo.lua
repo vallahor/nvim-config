@@ -200,7 +200,7 @@ local function rebuild_scope(sk)
 
   local mode = scope.mode
   local bufnr = scope.bufnr
-  local del_opts = bufnr and { buffer = bufnr } or nil
+  local del_opts = bufnr and { buf = bufnr } or nil
 
   for i = 1, #scope.mapped_lhs do
     pcall(keymap_del, mode, scope.mapped_lhs[i], del_opts)
@@ -213,8 +213,8 @@ local function rebuild_scope(sk)
   end
 
   local silent_internal = mode ~= "c"
-  local raw_opts = { silent = silent_internal, buffer = bufnr }
-  local expr_opts = { expr = true, remap = true, silent = silent_internal, buffer = bufnr }
+  local raw_opts = { silent = silent_internal, buf = bufnr }
+  local expr_opts = { expr = true, remap = true, silent = silent_internal, buf = bufnr }
 
   local function add_map(lhs, rhs, map_opts)
     keymap_set(mode, lhs, rhs, map_opts)
@@ -230,7 +230,7 @@ local function rebuild_scope(sk)
       remap = opts.remap or false,
       expr = opts.expr or false,
       silent = opts.silent ~= nil and opts.silent or silent_internal,
-      buffer = bufnr,
+      buf = bufnr,
       desc = opts.desc,
     })
 
@@ -317,14 +317,14 @@ end
 ---@param modes string|string[]
 ---@param lhs string|string[]
 ---@param rhs string|function
----@param opts? { timeout?: integer, remap?: boolean, expr?: boolean, silent?: boolean, buffer?: boolean|integer, desc?: string }
+---@param opts? { timeout?: integer, remap?: boolean, expr?: boolean, silent?: boolean, buf?: boolean|integer, buffer?: boolean|integer, desc?: string }
 function M.map(modes, lhs, rhs, opts)
   local keys = split_keys(lhs)
   if #keys < 2 then
     error("key_combo.map requires at least 2 keys, got: " .. vim.inspect(lhs))
   end
   opts = opts or {}
-  local bufnr = resolve_buf(opts.buffer)
+  local bufnr = resolve_buf(opts.buf ~= nil and opts.buf or opts.buffer)
   local id = chord_id(keys)
   local mode_list = type(modes) == "table" and modes or { modes }
 
@@ -343,10 +343,10 @@ end
 
 ---@param modes string|string[]
 ---@param lhs string|string[]
----@param opts? { buffer?: boolean|integer }
+---@param opts? { buf?: boolean|integer, buffer?: boolean|integer }
 function M.unmap(modes, lhs, opts)
   local keys = split_keys(lhs)
-  local bufnr = resolve_buf(opts and opts.buffer)
+  local bufnr = resolve_buf(opts and (opts.buf ~= nil and opts.buf or opts.buffer))
   local id = chord_id(keys)
   local mode_list = type(modes) == "table" and modes or { modes }
 

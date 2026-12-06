@@ -95,28 +95,25 @@ local function setup_nvim_tree()
       if node and node.type == "directory" then
         api.node.open.edit()
       end
-    end, { buffer = bufnr, silent = true, nowait = true })
+    end, { buf = bufnr, silent = true, nowait = true })
 
-    vim.keymap.set("n", "h", api.node.navigate.parent_close, { buffer = bufnr, silent = true, nowait = true })
+    vim.keymap.set("n", "h", api.node.navigate.parent_close, { buf = bufnr, silent = true, nowait = true })
 
-    vim.keymap.set("n", "<C-t>", function()
+    vim.keymap.set("n", { "<C-t>", "t" }, function()
       vim.cmd.wincmd("p")
-    end, { buffer = bufnr, silent = true, nowait = true })
-    vim.keymap.set("n", "t", function()
-      vim.cmd.wincmd("p")
-    end, { buffer = bufnr, silent = true, nowait = true })
+    end, { buf = bufnr, silent = true, nowait = true })
 
     vim.keymap.set("n", "<c-)>", function()
       resize(10)
-    end, { buffer = bufnr })
+    end, { buf = bufnr })
     vim.keymap.set("n", "<c-(>", function()
       resize(-10)
-    end, { buffer = bufnr })
+    end, { buf = bufnr })
     vim.keymap.set("n", "<c-_>", function()
       resize()
-    end, { buffer = bufnr })
+    end, { buf = bufnr })
 
-    -- vim.keymap.set("n", "<c-f>", vim.cmd.NvimTreeFindFile, { buffer = true })
+    -- vim.keymap.set("n", "<c-f>", vim.cmd.NvimTreeFindFile, { buf = 0 })
   end
 
   require("nvim-tree").setup({

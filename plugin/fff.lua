@@ -110,7 +110,7 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = { "fff_input", "fff_list", "fff_preview" },
   callback = function(ev)
     local modes = vim.bo[ev.buf].filetype == "fff_input" and { "i", "n" } or "n"
-    vim.keymap.set(modes, "<C-a>", toggle_select_all, { buffer = ev.buf, silent = true })
+    vim.keymap.set(modes, "<C-a>", toggle_select_all, { buf = ev.buf, silent = true })
   end,
 })
 
