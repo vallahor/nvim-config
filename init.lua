@@ -23,13 +23,7 @@ local snippet_stop = vim.snippet.stop
 
 local comment = require("vim._comment")
 
--- Zellij does not yet forward cursor-color changes on macOS, but it does
--- preserve cursor shapes. Keep the colored block cursor elsewhere and use a
--- vertical insert and command-line cursor on macOS so text-entry modes remain
--- visually distinct.
-local is_macos = vim.uv.os_uname().sysname == "Darwin"
-g.user_guicursor_default = is_macos and "n:block-Cursor,i-ci-c:ver25-iCursor,v:block-vCursor"
-  or "n:block-Cursor,i-ci-c:block-iCursor,v:block-vCursor"
+g.user_guicursor_default = "n:block-Cursor,i-ci-c:block-iCursor,v:block-vCursor"
 g.user_guicursor_hidden = g.user_guicursor_default .. ",a:CursorHidden/lCursorHidden"
 
 -- SETTINGS --
