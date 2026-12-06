@@ -1,16 +1,9 @@
-local nvim_set_hl = vim.api.nvim_set_hl
-
 vim.pack.add({ "https://github.com/neovim/nvim-lspconfig" })
 local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 vim.lsp.config("*", {
   capabilities = capabilities,
 })
-
-nvim_set_hl(0, "DiagnosticLineNumhlError", { fg = "#a1495c", bg = "#221418" })
-nvim_set_hl(0, "DiagnosticLineNumhlWarn", { fg = "#a1495c", bg = "#221c12" })
-nvim_set_hl(0, "DiagnosticLineNumhlInfo", { fg = "#a1495c", bg = "#1c1a1c" })
-nvim_set_hl(0, "DiagnosticLineNumhlHint", { fg = "#a1495c", bg = "#1a1a1a" })
 
 vim.diagnostic.config({
   update_in_insert = false,
@@ -20,9 +13,6 @@ vim.diagnostic.config({
   },
   float = {
     show_header = false,
-  },
-  jump = {
-    on_jump = function() end,
   },
   signs = {
     linehl = {
@@ -67,10 +57,7 @@ end
 
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
-    local bufnr = args.buf
-    vim.lsp.document_color.enable(true, { bufnr = bufnr }, { style = "● " })
-
-    local opts = { buffer = bufnr }
+    local opts = { buf = args.buf }
     vim.keymap.set("n", "gd", go_to_definition, opts)
     vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)
     vim.keymap.set("n", "<c-a>", vim.lsp.buf.code_action, opts)
@@ -84,13 +71,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 vim.lsp.enable({ "gdscript", "nushell", "rust_analyzer", "svelte" })
 
+vim.lsp.document_color.enable(true, nil, { style = "● " })
 vim.lsp.semantic_tokens.enable(false)
-
-local port = os.getenv("GDScript_Port") or "6005"
-vim.lsp.config("gdscript", {
-  -- cmd = { "ncat", "localhost", port },
-  cmd = vim.lsp.rpc.connect("127.0.0.1", 6005),
-})
 
 vim.lsp.config("emmylua_ls", {
   settings = {
@@ -126,40 +108,6 @@ vim.lsp.config("emmylua_ls", {
 --     },
 --   },
 -- })
-
-local mason = vim.fn.stdpath("data") .. "/mason/packages"
-local vue_ls_path = mason .. "/vue-language-server/node_modules/@vue/language-server"
-
-vim.lsp.config("ts_ls", {
-  init_options = {
-    hostInfo = "neovim",
-    plugins = {
-      {
-        name = "@vue/typescript-plugin",
-        location = vue_ls_path,
-        languages = { "vue" },
-      },
-    },
-  },
-  filetypes = {
-    "javascript",
-    "javascriptreact",
-    "typescript",
-    "typescriptreact",
-    "vue",
-  },
-})
-
-vim.lsp.config("vue_ls", {
-  init_options = {
-    vue = {
-      hybridMode = true,
-    },
-    typescript = {
-      tsdk = vim.fn.stdpath("data") .. "/mason/packages/typescript-language-server/node_modules/typescript/lib",
-    },
-  },
-})
 
 local function python_path(root_dir)
   if not root_dir then
@@ -218,14 +166,6 @@ vim.lsp.config("basedpyright", {
   },
 })
 
-vim.lsp.config("laravel_lsp", {
-  cmd = { "laravel-lsp" },
-  filetypes = { "php", "blade" },
-  root_markers = { "artisan", "composer.json", ".git" },
-})
-
-vim.lsp.enable("laravel_lsp")
-
 vim.api.nvim_create_autocmd("VimEnter", {
   once = true,
   callback = function()
@@ -244,12 +184,8 @@ vim.api.nvim_create_autocmd("VimEnter", {
           "jsonls",
           "rust_analyzer",
           "svelte",
-          "vue_ls",
           -- "tsgo",
-          -- "vtsls",
           "ts_ls",
-          -- "laravel_ls",
-          "phpantom_lsp",
           "ols",
           "zls",
           "cssls",
