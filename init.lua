@@ -12,7 +12,6 @@ local normal = cmd.normal
 local nohl = cmd.nohl
 
 local nvim_set_option_value = vim.api.nvim_set_option_value
-local nvim_win_get_cursor = vim.api.nvim_win_get_cursor
 local nvim_list_wins = vim.api.nvim_list_wins
 local nvim_win_get_config = vim.api.nvim_win_get_config
 local nvim_win_close = vim.api.nvim_win_close
@@ -20,8 +19,6 @@ local nvim_create_autocmd = vim.api.nvim_create_autocmd
 local nvim_create_augroup = vim.api.nvim_create_augroup
 
 local snippet_stop = vim.snippet.stop
-
-local comment = require("vim._comment")
 
 g.user_guicursor_default = "n:block-Cursor,i-ci-c:block-iCursor,v:block-vCursor"
 g.user_guicursor_hidden = g.user_guicursor_default .. ",a:CursorHidden/lCursorHidden"
@@ -40,7 +37,7 @@ opt.splitbelow = true
 opt.clipboard = "unnamedplus"
 opt.pumheight = 10
 opt.switchbuf = "useopen,uselast"
-opt.shortmess:append("aIc")
+opt.shortmess:append("aIcu")
 opt.cursorline = true
 opt.cino:append("L0,g0,l1,t0,(0,w4,(s,m1")
 opt.winborder = "rounded"
@@ -82,11 +79,11 @@ end
 
 keymap_set("n", "<esc>", esc_normal_mode)
 
-pcall(vim.keymap.del, "n", "gcc")
-keymap_set("n", "gc", function()
-  local row = nvim_win_get_cursor(0)[1]
-  comment.toggle_lines(row, row)
-end, { silent = true })
+local default_gcc = fn.maparg("gcc", "n", false, true).callback
+if default_gcc then
+  pcall(vim.keymap.del, "n", "gcc")
+  keymap_set("n", "gc", default_gcc, { expr = true, silent = true, desc = "Toggle comment line" })
+end
 
 keymap_set({ "i", "s" }, "<esc>", function()
   snippet_stop()
@@ -148,16 +145,6 @@ keymap_set("i", "<PageUp>", "<nop>") -- page up
 keymap_set("i", "<PageDown>", "<nop>") -- page down
 
 keymap_set({ "i", "c" }, "<c-v>", [[<c-r>+]]) -- paste to command line mode
-
-keymap_set("n", "u", function()
-  cmd.undo({ mods = { silent = true } })
-  cmd.redrawstatus()
-end)
-
-keymap_set("n", "<C-r>", function()
-  cmd.redo({ mods = { silent = true } })
-  cmd.redrawstatus()
-end)
 
 keymap_set("v", "v", "V") -- visual line mode
 
@@ -231,10 +218,10 @@ keymap_set("n", "<f3>", cmd.InspectTree) -- inspect current token treesitter
 keymap_set("n", "K", "<nop>")
 
 keymap_set({ "n", "x" }, "[", function()
-  vim.diagnostic.jump({ count = -1, float = false })
+  vim.diagnostic.jump({ count = -1 })
 end, { nowait = true, silent = true })
 keymap_set({ "n", "x" }, "]", function()
-  vim.diagnostic.jump({ count = 1, float = false })
+  vim.diagnostic.jump({ count = 1 })
 end, { nowait = true, silent = true })
 
 -- -- add undo capabilities in insert mode
@@ -268,15 +255,13 @@ local init_group = nvim_create_augroup("user_init", { clear = true })
 nvim_create_autocmd("FileType", {
   group = init_group,
   pattern = { "qf" },
-  callback = function()
+  callback = function(args)
     local function enter_and_close()
       cmd.cc(fn.line("."))
       cmd.cclose()
     end
-    keymap_set("n", "<cr>", enter_and_close, { buffer = true })
-    keymap_set("n", "o", enter_and_close, { buffer = true })
-    keymap_set("n", "q", cmd.cclose, { buffer = true })
-    keymap_set("n", "<esc>", cmd.cclose, { buffer = true })
+    keymap_set("n", { "<cr>", "o" }, enter_and_close, { buf = args.buf })
+    keymap_set("n", { "q", "<esc>" }, cmd.cclose, { buf = args.buf })
   end,
 })
 
