@@ -23,12 +23,9 @@ local languages = {
   "c",
   "cpp",
   "css",
-  "eex",
-  "elixir",
   "gdscript",
   "gdshader",
   "godot_resource",
-  "heex",
   "html",
   "htmldjango",
   "hyprlang",
@@ -44,19 +41,15 @@ local languages = {
   "query",
   "rust",
   "svelte",
-  "vue",
   "tsx",
   "typescript",
-  "php",
-  "phpdoc",
-  "php_only",
   "vim",
   "vimdoc",
   "zig",
 }
 
 vim.schedule(function()
-  local already_installed = require("nvim-treesitter.config").get_installed()
+  local already_installed = require("nvim-treesitter").get_installed()
 
   local parsers_to_install = {}
   for i = 1, #languages do
@@ -88,13 +81,15 @@ for _, parser in ipairs(languages) do
   end
 end
 
+local ts_indentexpr = require("nvim-treesitter").indentexpr
+
 vim.api.nvim_create_autocmd("FileType", {
   pattern = patterns,
   callback = function(ev)
-    vim.treesitter.start()
+    pcall(vim.treesitter.start, ev.buf)
     local lang = vim.bo[ev.buf].filetype
     if not disable_indent[lang] then
-      vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      vim.bo[ev.buf].indentexpr = ts_indentexpr
     end
   end,
 })
