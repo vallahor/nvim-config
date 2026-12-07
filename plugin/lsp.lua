@@ -55,7 +55,10 @@ local function go_to_definition()
   })
 end
 
+local lsp_group = vim.api.nvim_create_augroup("UserLsp", { clear = true })
+
 vim.api.nvim_create_autocmd("LspAttach", {
+  group = lsp_group,
   callback = function(args)
     local opts = { buf = args.buf }
     vim.keymap.set("n", "gd", go_to_definition, opts)
@@ -69,10 +72,19 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
-vim.lsp.enable({ "gdscript", "nushell", "rust_analyzer", "svelte" })
+vim.lsp.enable({ "gdscript", "nushell" })
 
 vim.lsp.document_color.enable(true, nil, { style = "● " })
 vim.lsp.semantic_tokens.enable(false)
+
+local emmylua_library = {
+  vim.env.VIMRUNTIME,
+  vim.fn.stdpath("data") .. "/site/pack/core/opt",
+}
+local lspconfig_lua = vim.api.nvim_get_runtime_file("lua/lspconfig", false)[1]
+if lspconfig_lua then
+  emmylua_library[#emmylua_library + 1] = lspconfig_lua
+end
 
 vim.lsp.config("emmylua_ls", {
   settings = {
@@ -81,11 +93,7 @@ vim.lsp.config("emmylua_ls", {
         version = "LuaJIT",
       },
       workspace = {
-        library = {
-          vim.env.VIMRUNTIME,
-          vim.api.nvim_get_runtime_file("lua/lspconfig", false)[1],
-          vim.fn.stdpath("data") .. "/site/pack/core/opt",
-        },
+        library = emmylua_library,
         checkThirdParty = false,
       },
       diagnostics = {
@@ -167,6 +175,7 @@ vim.lsp.config("basedpyright", {
 })
 
 vim.api.nvim_create_autocmd("VimEnter", {
+  group = lsp_group,
   once = true,
   callback = function()
     vim.schedule(function()
@@ -200,7 +209,6 @@ vim.api.nvim_create_autocmd("VimEnter", {
       require("mason-conform").setup({
         ensure_installed = {
           "gdscript-formatter",
-          "gdtoolkit",
           "prettier",
           "prettierd",
           "ruff",

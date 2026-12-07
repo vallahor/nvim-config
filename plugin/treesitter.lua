@@ -1,4 +1,7 @@
+local ts_group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true })
+
 vim.api.nvim_create_autocmd("PackChanged", {
+  group = ts_group,
   callback = function(ev)
     local name, kind = ev.data.spec.name, ev.data.kind
     if name == "nvim-treesitter" and kind == "update" then
@@ -74,16 +77,21 @@ local disable_indent = {
 }
 
 local patterns = {}
+local seen_patterns = {}
 for _, parser in ipairs(languages) do
   local parser_patterns = vim.treesitter.language.get_filetypes(parser)
   for _, pp in pairs(parser_patterns) do
-    table.insert(patterns, pp)
+    if not seen_patterns[pp] then
+      seen_patterns[pp] = true
+      patterns[#patterns + 1] = pp
+    end
   end
 end
 
 local ts_indentexpr = require("nvim-treesitter").indentexpr
 
 vim.api.nvim_create_autocmd("FileType", {
+  group = ts_group,
   pattern = patterns,
   callback = function(ev)
     pcall(vim.treesitter.start, ev.buf)
