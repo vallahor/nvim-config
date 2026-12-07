@@ -25,64 +25,60 @@ vim.pack.add({ "https://github.com/habamax/vim-godot" })
 
 -- paths to check for project.godot file
 local fn = vim.fn
+local nvim_create_augroup = vim.api.nvim_create_augroup
 local nvim_create_autocmd = vim.api.nvim_create_autocmd
+local godot_group = nvim_create_augroup("UserGodot", { clear = true })
 
 nvim_create_autocmd("FileType", {
+  group = godot_group,
   pattern = { "gdscript", "gdresource", "gdshader" },
-  callback = function()
-    vim.api.nvim_set_option_value("expandtab", false, { scope = "local" })
-    vim.api.nvim_set_option_value("tabstop", 4, { scope = "local" })
-    vim.api.nvim_set_option_value("shiftwidth", 4, { scope = "local" })
-    -- vim.api.nvim_set_option_value("indentexpr", "", { scope = "local" })
-    vim.api.nvim_set_option_value("autoindent", true, { scope = "local" })
-    vim.api.nvim_set_option_value("smartindent", false, { scope = "local" })
+  callback = function(ev)
+    local buf_opt = vim.bo[ev.buf]
+    buf_opt.expandtab = false
+    buf_opt.tabstop = 4
+    buf_opt.shiftwidth = 4
+    buf_opt.autoindent = true
+    buf_opt.smartindent = false
   end,
 })
 
 local v = vim.v
-local godot_project_path = ""
-
-local paths_to_check = { "/", "/../" }
 local cwd = fn.getcwd()
 local fs_stat = vim.uv.fs_stat
+local godot_project_path = nil
 
--- iterate over paths and check
-for i = 1, #paths_to_check do
-  local value = paths_to_check[i]
-  if fs_stat(cwd .. value .. "project.godot") then
-    godot_project_path = cwd .. value
+for _, dir in ipairs({ cwd, vim.fs.dirname(cwd) }) do
+  if fs_stat(dir .. "/project.godot") then
+    godot_project_path = dir
     break
   end
 end
 
-if godot_project_path ~= "" then
-  local is_server_running = fs_stat(godot_project_path .. "/server.pipe")
+if godot_project_path then
+  local is_win = fn.has("win32") == 1
+  local mode = is_win and "tcp" or "pipe"
+  local addr = is_win and "127.0.0.1:6004" or (godot_project_path .. "/server.pipe")
 
-  local addr = godot_project_path .. "/server.pipe"
-  if fn.has("win32") == 1 then
-    addr = "127.0.0.1:6004"
-  end
-
-  local started_godot_server = false
-  if fn.filereadable(cwd .. "/project.godot") == 1 and not is_server_running then
-    if v.servername ~= addr then
-      local ok = pcall(function()
-        fn.serverstart(addr)
-      end)
-
-      if ok then
-        started_godot_server = true
-      end
+  local is_server_running = false
+  if is_win or fs_stat(addr) then
+    local ok, chan = pcall(fn.sockconnect, mode, addr)
+    if ok and chan and chan > 0 then
+      is_server_running = true
+      pcall(fn.chanclose, chan)
+    elseif not is_win then
+      pcall(vim.uv.fs_unlink, addr)
     end
   end
 
-  nvim_create_autocmd("VimLeavePre", {
-    callback = function()
-      if started_godot_server then
-        pcall(function()
-          fn.serverstop(addr)
-        end)
-      end
-    end,
-  })
+  if not is_server_running and v.servername ~= addr then
+    local ok = pcall(fn.serverstart, addr)
+    if ok then
+      nvim_create_autocmd("VimLeavePre", {
+        group = godot_group,
+        callback = function()
+          pcall(fn.serverstop, addr)
+        end,
+      })
+    end
+  end
 end

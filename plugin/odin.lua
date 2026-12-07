@@ -1,8 +1,6 @@
 vim.pack.add({ "https://github.com/Tetralux/odin.vim" })
 vim.cmd([[
   " from https://github.com/Tetralux/odin.vim/pull/11
-  setlocal indentexpr=GetOdinIndent(v:lnum)
-
   function! GetOdinIndent(lnum)
     let prev = prevnonblank(a:lnum-1)
 
