@@ -4,3 +4,4 @@ lazy-lock.json
 nvim-pack-lock.json
 playground/
 *.dump
+nvim.log

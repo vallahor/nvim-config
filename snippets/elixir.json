@@ -40,7 +40,7 @@
   "def handle_params": {
     "prefix": "defhp",
     "body": [
-      "def handle_params(%${\"${1}\" => ${1}}, _uri, socket) do",
+      "def handle_params(%{\"${1}\" => ${1}}, _uri, socket) do",
       "  ${0}",
       "  {:noreply, socket}",
       "end"
