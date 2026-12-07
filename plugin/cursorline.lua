@@ -24,16 +24,16 @@ local function set_highlights()
   -- Better highlight
   -- https://coolors.co/gradient-palette/291c28-1e141d?number=7
   nvim_set_hl(0, "CursorHidden", { blend = 100, bg = "#121112" })
-  nvim_set_hl(0, "CursorLineInative", { bg = "#20151F" })
-  nvim_set_hl(0, "CursorLineNrInative", { fg = "#a1495c", bg = "#20151F" })
+  nvim_set_hl(0, "CursorLineInactive", { bg = "#20151F" })
+  nvim_set_hl(0, "CursorLineNrInactive", { fg = "#a1495c", bg = "#20151F" })
 end
 
 set_highlights()
 
 local guicursor_default = vim.g.user_guicursor_default
 local guicursor_hidden = vim.g.user_guicursor_hidden
-local CL_INACTIVE = "CursorLine:CursorLineInative"
-local CLNR_INACTIVE = "CursorLineNr:CursorLineNrInative"
+local CL_INACTIVE = "CursorLine:CursorLineInactive"
+local CLNR_INACTIVE = "CursorLineNr:CursorLineNrInactive"
 local INACTIVE_HL = CL_INACTIVE .. "," .. CLNR_INACTIVE
 
 local ignore_file_types = { NvimTree = true }
@@ -81,8 +81,8 @@ local function set_win_cursorline(win, is_active)
     end
 
     if
-      not string_find(winhl, "CursorLineInative", 1, true)
-      and not string_find(winhl, "CursorLineNrInative", 1, true)
+      not string_find(winhl, "CursorLineInactive", 1, true)
+      and not string_find(winhl, "CursorLineNrInactive", 1, true)
     then
       dimmed_wins[win] = nil
       saved_orig_hl[win] = nil
@@ -137,11 +137,11 @@ local function set_win_cursorline(win, is_active)
   for entry in string_gmatch(winhl, "[^,]+") do
     local key, val = entry:match("^([^:]+):(.+)$")
     if key == "CursorLine" then
-      if capture_orig and val ~= "CursorLine" and val ~= "CursorLineInative" then
+      if capture_orig and val ~= "CursorLine" and val ~= "CursorLineInactive" then
         orig_cl = entry
       end
     elseif key == "CursorLineNr" then
-      if capture_orig and val ~= "CursorLineNr" and val ~= "CursorLineNrInative" then
+      if capture_orig and val ~= "CursorLineNr" and val ~= "CursorLineNrInactive" then
         orig_clnr = entry
       end
     else
@@ -223,6 +223,14 @@ nvim_create_autocmd("ColorScheme", {
 
 nvim_create_autocmd({ "WinEnter", "WinNew", "BufEnter", "BufWinEnter", "TabEnter" }, {
   group = augroup,
+  callback = function()
+    update_window_cursors()
+  end,
+})
+
+nvim_create_autocmd("User", {
+  group = augroup,
+  pattern = "CursorLineSync",
   callback = function()
     update_window_cursors()
   end,
