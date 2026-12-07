@@ -1,7 +1,6 @@
 local g = vim.g
 local cmd = vim.cmd
 local opt = vim.opt
-local wo = vim.wo
 local fn = vim.fn
 
 local keymap_set = vim.keymap.set
@@ -46,8 +45,8 @@ opt.swapfile = false
 opt.wrap = false
 opt.timeout = false
 
-wo.signcolumn = "no"
-wo.relativenumber = true
+opt.signcolumn = "no"
+opt.relativenumber = true
 
 opt.linespace = 5
 
@@ -164,7 +163,17 @@ keymap_set("n", "*", function()
   fn.setreg("/", "\\<" .. fn.expand("<cword>") .. "\\>")
   opt.hlsearch = true
 end)
-keymap_set("v", "*", '"sy/\\V<c-r>s<cr>``') -- highlight all occurencies of the curren selection
+keymap_set("x", "*", function()
+  local mode = vim.api.nvim_get_mode().mode
+  local lines = fn.getregion(fn.getpos("v"), fn.getpos("."), { type = mode })
+  if #lines == 0 then
+    return
+  end
+  local pattern = "\\V" .. fn.escape(table.concat(lines, "\n"), "\\/"):gsub("\n", "\\n")
+  fn.setreg("/", pattern)
+  opt.hlsearch = true
+  vim.api.nvim_feedkeys("\27", "nx", false)
+end) -- highlight all occurrences of the current selection
 
 -- go to beginning of the line function like DOOM Emacs
 local function beginning_of_the_line()
@@ -190,7 +199,7 @@ end) -- like sublime duplicate line
 
 -- duplicate and comment
 keymap_set("n", "<c-s-c>", function()
-  normal('0yygc"0p')
+  normal('"0yygc"0p')
 end)
 keymap_set("v", "<c-s-c>", function()
   normal('gcgv"0y"0Pgvgc')
@@ -245,10 +254,6 @@ keymap_set({ "v", "x" }, "p", "P")
 -- Open mini.pick buffer selection if not do this.
 keymap_set("n", "<c-i>", "<c-i>")
 
--- closes the current window and buffer
--- to close the current buffer and not the window use <c-w>
-keymap_set("n", "<c-s-x>", cmd.bdelete) -- close current buffer and window -- not work with ghostty (combination in use)
-
 -- close quickfix menu after selecting choice
 local init_group = nvim_create_augroup("user_init", { clear = true })
 
@@ -275,7 +280,7 @@ nvim_create_autocmd("FileType", {
     "typescriptreact",
   },
   callback = function(args)
-    if not g.editorconfig then
+    if not vim.b[args.buf].editorconfig then
       nvim_set_option_value("shiftwidth", 2, { buf = args.buf })
       nvim_set_option_value("tabstop", 2, { buf = args.buf })
     end
@@ -323,15 +328,21 @@ keymap_set({ "v", "x" }, ">", function()
 end, { nowait = true })
 
 vim.filetype.add({
-  pattern = {
-    ["*.gs"] = "glsl",
-    ["*.vs"] = "glsl",
-    ["*.fs"] = "glsl",
-    ["*.scm"] = "query",
+  extension = {
+    gs = "glsl",
+    vs = "glsl",
+    fs = "glsl",
+    scm = "query",
   },
 })
 
--- vim.api.nvim_set_hl(0, "@attribute.gdscript", { fg = "#9B668F" })
-vim.api.nvim_set_hl(0, "@attribute.gdscript", { fg = "#96674E" })
--- vim.api.nvim_set_hl(0, "@string.special.url.gdscript", { fg = "#926C83" })
-vim.api.nvim_set_hl(0, "@string.special.url.gdscript", { fg = "#9B668F" })
+local function set_gdscript_highlights()
+  vim.api.nvim_set_hl(0, "@attribute.gdscript", { fg = "#96674E" })
+  vim.api.nvim_set_hl(0, "@string.special.url.gdscript", { fg = "#9B668F" })
+end
+
+set_gdscript_highlights()
+nvim_create_autocmd("ColorScheme", {
+  group = init_group,
+  callback = set_gdscript_highlights,
+})
