@@ -121,7 +121,7 @@ local function update_win(win, is_active)
   end
 
   local middle = buf_middle_cache[buf] or build_buf_middle(buf)
-  local m = is_active and (modes[current_mode] or UNKNOWN_MODE) or INACTIVE_MODE
+  local m = is_active and (modes[current_mode] or modes[current_mode:sub(1, 1)] or UNKNOWN_MODE) or INACTIVE_MODE
   set_win_stl(win, m.left .. middle .. m.right)
 end
 
@@ -168,19 +168,6 @@ nvim_create_autocmd("ModeChanged", {
   end,
 })
 
-nvim_create_autocmd("CmdlineEnter", {
-  group = group,
-  callback = function()
-    local mode = nvim_get_mode().mode
-    if mode ~= current_mode then
-      current_mode = mode
-      local cur = nvim_get_current_win()
-      active_win = cur
-      update_win(cur, true)
-    end
-  end,
-})
-
 nvim_create_autocmd("WinEnter", {
   group = group,
   callback = function()
@@ -219,9 +206,7 @@ nvim_create_autocmd({ "BufEnter", "BufWinEnter", "BufWritePost", "BufFilePost", 
 nvim_create_autocmd("FileType", {
   group = group,
   callback = function(ev)
-    if disabled_filetypes[ev.match] then
-      b[ev.buf].statusline_disable = true
-    end
+    b[ev.buf].statusline_disable = disabled_filetypes[ev.match] or nil
     update_buf_wins(ev.buf)
   end,
 })

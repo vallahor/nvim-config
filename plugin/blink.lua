@@ -1,4 +1,7 @@
+local blink_group = vim.api.nvim_create_augroup("UserBlink", { clear = true })
+
 vim.api.nvim_create_autocmd("PackChanged", {
+  group = blink_group,
   callback = function(ev)
     if ev.data.spec.name == "blink.cmp" and (ev.data.kind == "install" or ev.data.kind == "update") then
       vim.system({ "cargo", "build", "--release" }, { cwd = ev.data.path }):wait()
@@ -11,6 +14,7 @@ local getcwd = vim.fn.getcwd
 vim.pack.add({ { src = "https://github.com/Saghen/blink.cmp", version = vim.version.range("*") } })
 
 vim.api.nvim_create_autocmd({ "InsertEnter", "CmdlineEnter" }, {
+  group = blink_group,
   once = true,
   callback = function()
     local cmp_text_kind = require("blink.cmp.types").CompletionItemKind.Text

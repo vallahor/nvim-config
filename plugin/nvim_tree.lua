@@ -1,6 +1,5 @@
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
-vim.g.neo_tree_remove_legacy_commands = 1
 
 local loaded = false
 

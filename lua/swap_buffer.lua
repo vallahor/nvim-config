@@ -5,9 +5,17 @@ local function swap_buffer(direction)
   local old_win = vim.api.nvim_get_current_win()
 
   vim.cmd.wincmd(direction)
-  local buf = vim.api.nvim_get_current_buf()
   local win = vim.api.nvim_get_current_win()
+  if old_win == win then
+    return
+  end
 
+  if vim.wo[old_win].winfixbuf or vim.wo[win].winfixbuf then
+    vim.api.nvim_set_current_win(old_win)
+    return
+  end
+
+  local buf = vim.api.nvim_get_current_buf()
   vim.api.nvim_win_set_buf(old_win, buf)
   vim.api.nvim_win_set_buf(win, old_buf)
 

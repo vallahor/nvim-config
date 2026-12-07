@@ -1,4 +1,7 @@
+local fff_group = vim.api.nvim_create_augroup("UserFff", { clear = true })
+
 vim.api.nvim_create_autocmd("PackChanged", {
+  group = fff_group,
   callback = function(ev)
     local name, kind = ev.data.spec.name, ev.data.kind
     if name == "fff" and (kind == "install" or kind == "update") then
@@ -107,6 +110,7 @@ local function toggle_select_all()
 end
 
 vim.api.nvim_create_autocmd("FileType", {
+  group = fff_group,
   pattern = { "fff_input", "fff_list", "fff_preview" },
   callback = function(ev)
     local modes = vim.bo[ev.buf].filetype == "fff_input" and { "i", "n" } or "n"

@@ -84,33 +84,44 @@ mc.addKeymapLayer(function(layerSet)
   layerSet({ "v", "x" }, "<c-p>", '"*P')
 end)
 
+local mc_group = vim.api.nvim_create_augroup("UserMultiCursors", { clear = true })
+
+local function set_highlights()
+  local hl = vim.api.nvim_set_hl
+  hl(0, "MultiCursorCursor", { link = "Cursor" })
+  hl(0, "MultiCursorVisual", { link = "Visual" })
+  hl(0, "MultiCursorSign", { link = "SignColumn" })
+  hl(0, "MultiCursorMatchPreview", { link = "Search" })
+  hl(0, "MultiCursorDisabledCursor", { link = "Cursor" })
+  hl(0, "MultiCursorDisabledVisual", { link = "Visual" })
+  hl(0, "MultiCursorDisabledSign", { link = "SignColumn" })
+end
+
+set_highlights()
 vim.api.nvim_create_autocmd("ColorScheme", {
-  callback = function()
-    local hl = vim.api.nvim_set_hl
-    hl(0, "MultiCursorCursor", { link = "Cursor" })
-    hl(0, "MultiCursorVisual", { link = "Visual" })
-    hl(0, "MultiCursorSign", { link = "SignColumn" })
-    hl(0, "MultiCursorMatchPreview", { link = "Search" })
-    hl(0, "MultiCursorDisabledCursor", { link = "Cursor" })
-    hl(0, "MultiCursorDisabledVisual", { link = "Visual" })
-    hl(0, "MultiCursorDisabledSign", { link = "SignColumn" })
-  end,
+  group = mc_group,
+  callback = set_highlights,
 })
 
 local matchdelete = vim.fn.matchdelete
 local mc_ns = vim.api.nvim_get_namespaces()["multicursor-nvim"]
-local mc_match_ids = {}
+---@type { win: integer, id: integer }[]
+local mc_matches = {}
 
 mc.onSafeState(function()
-  for _, id in ipairs(mc_match_ids) do
-    matchdelete(id)
+  for i = 1, #mc_matches do
+    local entry = mc_matches[i]
+    if vim.api.nvim_win_is_valid(entry.win) then
+      pcall(matchdelete, entry.id, entry.win)
+    end
   end
-  mc_match_ids = {}
+  mc_matches = {}
 
-  if not mc.hasCursors() then
+  if not mc_ns or not mc.hasCursors() then
     return
   end
 
+  local win = vim.api.nvim_get_current_win()
   local cursor_pos = {}
   local selection_pos = {}
 
@@ -127,9 +138,15 @@ mc.onSafeState(function()
   end
 
   if #cursor_pos > 0 then
-    mc_match_ids[#mc_match_ids + 1] = vim.fn.matchaddpos("MultiCursorCursor", cursor_pos, 1000)
+    local ok, id = pcall(vim.fn.matchaddpos, "MultiCursorCursor", cursor_pos, 1000, -1, { window = win })
+    if ok and id and id ~= -1 then
+      mc_matches[#mc_matches + 1] = { win = win, id = id }
+    end
   end
   if #selection_pos > 0 then
-    mc_match_ids[#mc_match_ids + 1] = vim.fn.matchaddpos("MultiCursorVisual", selection_pos, 999)
+    local ok, id = pcall(vim.fn.matchaddpos, "MultiCursorVisual", selection_pos, 999, -1, { window = win })
+    if ok and id and id ~= -1 then
+      mc_matches[#mc_matches + 1] = { win = win, id = id }
+    end
   end
 end)

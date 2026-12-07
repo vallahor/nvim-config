@@ -1,4 +1,3 @@
-vim.pack.add({ "https://github.com/jake-stewart/multicursor.nvim" })
 vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
 local delite = require("delite")
 delite.setup({})
@@ -17,9 +16,9 @@ delite.insert_rule({ left = '~%u"""', right = '"""', { filetypes = { "elixir" } 
 -- delite.remove_pattern_from_default_pairs("<")
 vim.keymap.set("i", next_word_key, delite.next_word)
 
-local mc = require("multicursor-nvim")
 vim.keymap.set("i", previous_word_key, function()
-  if mc.hasCursors() then
+  local mc = package.loaded["multicursor-nvim"]
+  if mc and mc.hasCursors() then
     mc.feedkeys(vim.api.nvim_replace_termcodes("<c-w>", true, false, true))
   else
     delite.previous_word()
