@@ -56,6 +56,11 @@ local last_pattern = {}
 local last_word_ctx = {}
 local matches = {}
 
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local function mc_active()
+  return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0
+end
+
 local function escape_very_nomagic(text)
   return (string_gsub(text, "\\", "\\\\"))
 end
@@ -312,6 +317,11 @@ local function highlight(mode)
     return
   end
 
+  -- Multicursor replays actions at each cursor; only follow the primary one.
+  if vim.v.cascading then
+    return
+  end
+
   if mode == "v" or mode == "V" or mode == "\22" then
     local from = getpos("v")
     local to = getpos(".")
@@ -385,6 +395,16 @@ nvim_create_autocmd({ "CursorMoved", "TextChanged" }, {
   group = augroup,
   callback = function()
     highlight(nvim_get_mode().mode)
+  end,
+})
+
+-- After a multicursor action, sync with the primary cursor (cached when unchanged).
+nvim_create_autocmd("SafeState", {
+  group = augroup,
+  callback = function()
+    if mc_active() then
+      highlight(nvim_get_mode().mode)
+    end
   end,
 })
 
