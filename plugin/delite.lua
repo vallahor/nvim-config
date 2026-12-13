@@ -1,4 +1,5 @@
-vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
+-- vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
+vim.opt.rtp:prepend(vim.fn.expand("~/projects/delite.nvim"))
 local delite = require("delite")
 delite.setup({})
 
@@ -10,9 +11,8 @@ local next_word_key = is_macos and "<M-Del>" or "<C-Del>"
 
 delite.insert_default_pairs_priority({ left = "%{", right = "}" }, { not_filetypes = { "lua" } })
 
----@diagnostic disable-next-line: param-type-mismatch, missing-fields
 delite.edit_default_pairs("'", { not_filetypes = { "ocaml", "rust" } })
-delite.insert_rule({ left = '~%u"""', right = '"""', { filetypes = { "elixir" } } })
+delite.insert_rule({ left = '~%u"""', right = '"""' }, { filetypes = { "elixir" } })
 -- delite.remove_pattern_from_default_pairs("<")
 
 -- Native multicursor: Lua/API edits in Insert mode do not cascade to the
@@ -40,23 +40,38 @@ local function on_each_cursor(action)
     return a.row > b.row or (a.row == b.row and a.col > b.col)
   end)
 
-  for _, t in ipairs(targets) do
-    local pos = vim.api.nvim_buf_get_extmark_by_id(0, t.ns, t.id, {})
-    if #pos > 0 then
-      vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] })
-      action()
-    end
+  -- Break undo once for the whole multicursor edit instead of once per cursor.
+  local prev_disable_undo = delite.config.disable_undo
+  if not prev_disable_undo and vim.fn.mode() == "i" then
+    vim.o.undolevels = vim.o.undolevels
   end
+  delite.config.disable_undo = true
+
+  local ok, err = pcall(function()
+    for _, t in ipairs(targets) do
+      local pos = vim.api.nvim_buf_get_extmark_by_id(0, t.ns, t.id, {})
+      if #pos > 0 then
+        vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] })
+        action()
+      end
+    end
+  end)
+
+  delite.config.disable_undo = prev_disable_undo
 
   local pos = vim.api.nvim_buf_get_extmark_by_id(0, primary_ns, primary_id, {})
   if #pos > 0 then
     vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] })
   end
   vim.api.nvim_buf_del_extmark(0, primary_ns, primary_id)
+
+  if not ok then
+    error(err)
+  end
 end
 
-local function insert_map(lhs, action)
-  vim.keymap.set("i", lhs, function()
+local function mc_map(mode, lhs, action)
+  vim.keymap.set(mode, lhs, function()
     if mc_active() and not vim.v.cascading then
       on_each_cursor(action)
     else
@@ -65,9 +80,10 @@ local function insert_map(lhs, action)
   end)
 end
 
-insert_map(next_word_key, delite.next_word)
+mc_map("i", next_word_key, delite.next_word)
 for _, key in ipairs(previous_word_keys) do
-  insert_map(key, delite.previous_word)
+  mc_map("i", key, delite.previous_word)
+  mc_map("n", key, delite.previous_word_normal_mode)
 end
 
 -- delite.previous() ends in feedkeys("<bs>") for most chars, so with cursors
@@ -80,11 +96,10 @@ vim.keymap.set("i", "<bs>", function()
 end, { expr = true })
 -- vim.keymap.set("i", "<del>", delite.next)
 
-vim.keymap.set("n", previous_word_keys, delite.previous_word_normal_mode)
-vim.keymap.set("n", next_word_key, delite.next_word_normal_mode)
+mc_map("n", next_word_key, delite.next_word_normal_mode)
 
 vim.keymap.set("n", "<bs>", delite.previous_normal_mode)
 vim.keymap.set("n", "<del>", delite.next_normal_mode)
 
-vim.keymap.set("n", "J", delite.join)
-vim.keymap.set("i", "<c-j>", delite.join)
+mc_map("n", "J", delite.join)
+mc_map("i", "<c-j>", delite.join)
