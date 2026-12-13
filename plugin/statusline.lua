@@ -71,7 +71,10 @@ local buf_middle_cache = {}
 local win_stl_cache = {}
 ---@type integer?
 local active_win = nil
+---@type integer?
+local synced_win = nil
 local current_mode = nvim_get_mode().mode
+local synced_mode = nil
 
 local function escape_stl(s)
   return (string_gsub(s, "%%", "%%%%"))
@@ -117,12 +120,18 @@ local function update_win(win, is_active)
   local buf = nvim_win_get_buf(win)
   if b[buf].statusline_disable then
     set_win_stl(win, "%=")
-    return
+  else
+    local middle = buf_middle_cache[buf] or build_buf_middle(buf)
+    local m = is_active and (modes[current_mode] or modes[current_mode:sub(1, 1)] or UNKNOWN_MODE) or INACTIVE_MODE
+    set_win_stl(win, m.left .. middle .. m.right)
   end
 
-  local middle = buf_middle_cache[buf] or build_buf_middle(buf)
-  local m = is_active and (modes[current_mode] or modes[current_mode:sub(1, 1)] or UNKNOWN_MODE) or INACTIVE_MODE
-  set_win_stl(win, m.left .. middle .. m.right)
+  if is_active then
+    synced_win = win
+    synced_mode = current_mode
+  elseif win == synced_win then
+    synced_win = nil
+  end
 end
 
 local function update_buf_wins(buf)
@@ -155,15 +164,32 @@ nvim_create_autocmd("ColorScheme", {
 })
 
 nvim_create_autocmd("ModeChanged", {
-  group = group,
   callback = function()
-    local new_mode = vim.v.event.new_mode
-    if new_mode == current_mode then
+    local new_mode = vim.v.event.new_mode or nvim_get_mode().mode
+    local cur = nvim_get_current_win()
+    if cur == synced_win and new_mode == synced_mode then
       return
     end
     current_mode = new_mode
-    local cur = nvim_get_current_win()
     active_win = cur
+    update_win(cur, true)
+  end,
+})
+
+nvim_create_autocmd("SafeState", {
+  group = group,
+  callback = function()
+    local cur = nvim_get_current_win()
+    local mode = nvim_get_mode().mode
+    if cur == synced_win and mode == synced_mode then
+      return
+    end
+    local prev = active_win
+    active_win = cur
+    current_mode = mode
+    if prev and prev ~= cur then
+      update_win(prev, false)
+    end
     update_win(cur, true)
   end,
 })
@@ -234,6 +260,9 @@ nvim_create_autocmd("WinClosed", {
       win_stl_cache[win] = nil
       if active_win == win then
         active_win = nil
+      end
+      if synced_win == win then
+        synced_win = nil
       end
     end
   end,
