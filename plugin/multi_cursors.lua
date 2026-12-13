@@ -34,8 +34,9 @@ local mc_cursor_ns = api.nvim_create_namespace("nvim.multicursor.cursor")
 local mc_visual_ns = api.nvim_create_namespace("nvim.multicursor.visual")
 ---@type { win: integer, id: integer }[]
 local mc_matches = {}
+local last_overlay_key = nil
 
-local function refresh_overlays()
+local function clear_overlays()
   for i = 1, #mc_matches do
     local entry = mc_matches[i]
     if api.nvim_win_is_valid(entry.win) then
@@ -43,8 +44,18 @@ local function refresh_overlays()
     end
   end
   mc_matches = {}
+  last_overlay_key = nil
+end
+
+local function refresh_overlays()
+  if vim.v.cascading then
+    return
+  end
 
   if not active() then
+    if #mc_matches > 0 then
+      clear_overlays()
+    end
     return
   end
 
@@ -78,6 +89,24 @@ local function refresh_overlays()
       end
     end
   end
+
+  local key_parts = { win }
+  for i = 1, #cursor_pos do
+    local p = cursor_pos[i]
+    key_parts[#key_parts + 1] = p[1] .. ":" .. p[2]
+  end
+  key_parts[#key_parts + 1] = "|"
+  for i = 1, #selection_pos do
+    local p = selection_pos[i]
+    key_parts[#key_parts + 1] = p[1] .. ":" .. (p[2] or 0) .. ":" .. (p[3] or 0)
+  end
+  local overlay_key = table.concat(key_parts, ",")
+  if overlay_key == last_overlay_key then
+    return
+  end
+
+  clear_overlays()
+  last_overlay_key = overlay_key
 
   -- matchaddpos() takes at most 8 positions per call.
   local function add(group, positions, priority)

@@ -11,12 +11,13 @@ vim.api.nvim_create_autocmd("PackChanged", {
 
 local getcwd = vim.fn.getcwd
 
-vim.pack.add({ { src = "https://github.com/Saghen/blink.cmp", version = vim.version.range("*") } })
+vim.pack.add({ { src = "https://github.com/Saghen/blink.cmp", version = vim.version.range("*") } }, { load = false })
 
 vim.api.nvim_create_autocmd({ "InsertEnter", "CmdlineEnter" }, {
   group = blink_group,
   once = true,
   callback = function()
+    vim.cmd.packadd("blink.cmp")
     local cmp_text_kind = require("blink.cmp.types").CompletionItemKind.Text
     local cmp_item_kind = require("blink.cmp.types").CompletionItemKind
 

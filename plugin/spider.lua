@@ -1,17 +1,26 @@
-vim.pack.add({ "https://github.com/chrisgrieser/nvim-spider", "https://github.com/chrisgrieser/nvim-various-textobjs" })
+local spider_mod = nil
+local function get_spider()
+  if spider_mod then
+    return spider_mod
+  end
 
-local spider = require("spider")
-spider.setup({
-  skipInsignificantPunctuation = false,
-  consistentOperatorPending = false,
-  subwordMovement = true,
-  customPatterns = {
-    patterns = {
-      "%p",
+  vim.pack.add({ "https://github.com/chrisgrieser/nvim-spider" })
+  local spider = require("spider")
+  spider.setup({
+    skipInsignificantPunctuation = false,
+    consistentOperatorPending = false,
+    subwordMovement = true,
+    customPatterns = {
+      patterns = {
+        "%p",
+      },
+      overrideDefault = false,
     },
-    overrideDefault = false,
-  },
-})
+  })
+
+  spider_mod = spider
+  return spider
+end
 
 ---@type any
 local custom = {
@@ -20,50 +29,61 @@ local custom = {
 }
 
 vim.keymap.set({ "n", "o", "x" }, "w", function()
-  spider.motion("w")
+  get_spider().motion("w")
 end)
 vim.keymap.set({ "n", "o", "x" }, "e", function()
-  spider.motion("e")
+  get_spider().motion("e")
 end)
 vim.keymap.set({ "n", "o", "x" }, "b", function()
-  spider.motion("b")
+  get_spider().motion("b")
 end)
 vim.keymap.set({ "n", "o", "x" }, "q", function()
-  spider.motion("ge")
+  get_spider().motion("ge")
 end)
 
 vim.keymap.set({ "n", "o", "x" }, "W", function()
-  spider.motion("w", custom)
+  get_spider().motion("w", custom)
 end)
 vim.keymap.set({ "n", "o", "x" }, "E", function()
-  spider.motion("e", custom)
+  get_spider().motion("e", custom)
 end)
 vim.keymap.set({ "n", "o", "x" }, "B", function()
-  spider.motion("b", custom)
+  get_spider().motion("b", custom)
 end)
 vim.keymap.set({ "n", "o", "x" }, "Q", function()
-  spider.motion("ge", custom)
+  get_spider().motion("ge", custom)
 end)
 
 -- set "Q" to default "q"
 vim.keymap.set("n", "R", "q")
 -- vim.keymap.set({ "n", "x", "v" }, "q", "r")
---
-local various_textobjs = require("various-textobjs")
----@diagnostic disable-next-line: param-type-mismatch, missing-fields
-various_textobjs.setup({
-  keymaps = {
-    useDefaults = false,
-  },
-  notify = {
-    whenObjectNotFound = false,
-  },
-})
+
+local textobjs_mod = nil
+local function get_various_textobjs()
+  if textobjs_mod then
+    return textobjs_mod
+  end
+
+  vim.pack.add({ "https://github.com/chrisgrieser/nvim-various-textobjs" })
+  local various_textobjs = require("various-textobjs")
+  ---@diagnostic disable-next-line: param-type-mismatch, missing-fields
+  various_textobjs.setup({
+    keymaps = {
+      useDefaults = false,
+    },
+    notify = {
+      whenObjectNotFound = false,
+    },
+  })
+
+  textobjs_mod = various_textobjs
+  return various_textobjs
+end
 
 vim.keymap.set({ "o", "x" }, "aw", function()
-  various_textobjs.subword("outer")
+  get_various_textobjs().subword("outer")
 end, { silent = true })
 
 vim.keymap.set({ "o", "x" }, "iw", function()
-  various_textobjs.subword("inner")
+  get_various_textobjs().subword("inner")
 end, { silent = true })

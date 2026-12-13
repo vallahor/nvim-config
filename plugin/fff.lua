@@ -13,49 +13,60 @@ vim.api.nvim_create_autocmd("PackChanged", {
   end,
 })
 
-vim.pack.add({ "https://github.com/dmtrKovalenko/fff" })
+local fff_mod = nil
 
-require("fff").setup({
-  lazy_sync = true,
-  layout = {
-    prompt_position = "top",
-  },
-  keymaps = {
-    close = "<Esc>",
-    select = "<CR>",
-    move_up = "<Up>",
-    move_down = "<Down>",
-    preview_scroll_up = "<PageUp>",
-    preview_scroll_down = "<PageDown>",
-    cycle_previous_query = "<C-Up>",
-    toggle_select = "<Tab>",
-  },
-  frecency = {
-    enabled = false,
-  },
-  hl = {
-    normal = "FloatNormal",
-    border = "FloatBorder",
-    title = "TabLineActive",
-    prompt = "TabLineActive",
-    cursor = "CursorLine",
-    matched = "CurSearch",
-    grep_match = "CurSearch",
-    scrollbar = "PmenuThumb",
-    directory_path = "MiniIndentscopeSymbol",
-    selected = "MiniIndentscopeSymbol",
-    selected_active = "CurSearch",
-    file_info_section = "TabLineActive",
-    file_info_separator = "FloatBorder",
-    file_info_path = "MiniIndentscopeSymbol",
-    winhl = {
-      prompt = "Normal:FloatNormal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
-      list = "Normal:FloatNormal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
-      preview = "Normal:Normal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
-      file_info = "Normal:Normal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
+local function get_fff()
+  if fff_mod then
+    return fff_mod
+  end
+
+  vim.pack.add({ "https://github.com/dmtrKovalenko/fff" })
+  local fff = require("fff")
+  fff.setup({
+    lazy_sync = true,
+    layout = {
+      prompt_position = "top",
     },
-  },
-})
+    keymaps = {
+      close = "<Esc>",
+      select = "<CR>",
+      move_up = "<Up>",
+      move_down = "<Down>",
+      preview_scroll_up = "<PageUp>",
+      preview_scroll_down = "<PageDown>",
+      cycle_previous_query = "<C-Up>",
+      toggle_select = "<Tab>",
+    },
+    frecency = {
+      enabled = false,
+    },
+    hl = {
+      normal = "FloatNormal",
+      border = "FloatBorder",
+      title = "TabLineActive",
+      prompt = "TabLineActive",
+      cursor = "CursorLine",
+      matched = "CurSearch",
+      grep_match = "CurSearch",
+      scrollbar = "PmenuThumb",
+      directory_path = "MiniIndentscopeSymbol",
+      selected = "MiniIndentscopeSymbol",
+      selected_active = "CurSearch",
+      file_info_section = "TabLineActive",
+      file_info_separator = "FloatBorder",
+      file_info_path = "MiniIndentscopeSymbol",
+      winhl = {
+        prompt = "Normal:FloatNormal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
+        list = "Normal:FloatNormal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
+        preview = "Normal:Normal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
+        file_info = "Normal:Normal,FloatBorder:FloatBorder,FloatTitle:TabLineActive",
+      },
+    },
+  })
+
+  fff_mod = fff
+  return fff
+end
 
 -- FFF does not currently expose a select-all action. Toggle every result that
 -- is loaded for the current query and keep file selection order stable.
@@ -118,14 +129,18 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-local fff = require("fff")
-
-vim.keymap.set("n", "0", fff.find_files)
-vim.keymap.set("n", "<C-f>", fff.live_grep)
+vim.keymap.set("n", "0", function()
+  get_fff().find_files()
+end)
+vim.keymap.set("n", "<C-f>", function()
+  get_fff().live_grep()
+end)
 vim.keymap.set("n", "<C-S-f>", function()
-  fff.live_grep({
+  get_fff().live_grep({
     query = ".",
     grep = { modes = { "plain" } },
   })
 end)
-vim.keymap.set({ "n", "x" }, "<C-/>", fff.live_grep_under_cursor)
+vim.keymap.set({ "n", "x" }, "<C-/>", function()
+  get_fff().live_grep_under_cursor()
+end)

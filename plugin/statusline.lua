@@ -195,7 +195,7 @@ nvim_create_autocmd("TabEnter", {
   callback = refresh_tab_wins,
 })
 
-nvim_create_autocmd({ "BufEnter", "BufWinEnter", "BufWritePost", "BufFilePost", "TermOpen" }, {
+nvim_create_autocmd({ "BufEnter", "BufWinEnter", "BufFilePost", "TermOpen" }, {
   group = group,
   callback = function(ev)
     current_mode = nvim_get_mode().mode

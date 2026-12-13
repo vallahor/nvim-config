@@ -13,13 +13,6 @@ vim.api.nvim_create_autocmd("PackChanged", {
   end,
 })
 
-vim.pack.add({
-  "https://github.com/nvim-treesitter/nvim-treesitter",
-  "https://github.com/RRethy/nvim-treesitter-endwise",
-  "https://github.com/windwp/nvim-ts-autotag",
-  "https://github.com/folke/ts-comments.nvim",
-})
-
 local languages = {
   "bash",
   "blade",
@@ -51,22 +44,6 @@ local languages = {
   "zig",
 }
 
-vim.schedule(function()
-  local already_installed = require("nvim-treesitter").get_installed()
-
-  local parsers_to_install = {}
-  for i = 1, #languages do
-    local parser = languages[i]
-    if not vim.tbl_contains(already_installed, parser) then
-      parsers_to_install[#parsers_to_install + 1] = parser
-    end
-  end
-
-  if #parsers_to_install > 0 then
-    require("nvim-treesitter").install(parsers_to_install)
-  end
-end)
-
 local disable_indent = {
   cpp = true,
   gdscript = true,
@@ -76,32 +53,75 @@ local disable_indent = {
   zig = true,
 }
 
-local patterns = {}
-local seen_patterns = {}
-for _, parser in ipairs(languages) do
-  local parser_patterns = vim.treesitter.language.get_filetypes(parser)
-  for _, pp in pairs(parser_patterns) do
-    if not seen_patterns[pp] then
-      seen_patterns[pp] = true
-      patterns[#patterns + 1] = pp
+local ts_loaded = false
+local enabled_ft = nil
+local ts_indentexpr = nil
+
+local function ensure_treesitter()
+  if ts_loaded then
+    return
+  end
+  ts_loaded = true
+
+  vim.pack.add({
+    "https://github.com/nvim-treesitter/nvim-treesitter",
+    "https://github.com/folke/ts-comments.nvim",
+  })
+
+  enabled_ft = {}
+  for _, parser in ipairs(languages) do
+    for _, ft in ipairs(vim.treesitter.language.get_filetypes(parser)) do
+      enabled_ft[ft] = true
     end
   end
-end
 
-local ts_indentexpr = require("nvim-treesitter").indentexpr
+  ts_indentexpr = require("nvim-treesitter").indentexpr
+  require("ts-comments").setup()
+
+  vim.schedule(function()
+    local already_installed = require("nvim-treesitter").get_installed()
+
+    local parsers_to_install = {}
+    for i = 1, #languages do
+      local parser = languages[i]
+      if not vim.tbl_contains(already_installed, parser) then
+        parsers_to_install[#parsers_to_install + 1] = parser
+      end
+    end
+
+    if #parsers_to_install > 0 then
+      require("nvim-treesitter").install(parsers_to_install)
+    end
+  end)
+end
 
 vim.api.nvim_create_autocmd("FileType", {
   group = ts_group,
-  pattern = patterns,
   callback = function(ev)
-    pcall(vim.treesitter.start, ev.buf)
-    local lang = vim.bo[ev.buf].filetype
-    if not disable_indent[lang] then
-      vim.bo[ev.buf].indentexpr = ts_indentexpr
+    local ft = vim.bo[ev.buf].filetype
+    if ft == "" then
+      return
+    end
+    ensure_treesitter()
+    if enabled_ft[ft] then
+      pcall(vim.treesitter.start, ev.buf)
+      if not disable_indent[ft] then
+        vim.bo[ev.buf].indentexpr = ts_indentexpr
+      end
     end
   end,
 })
 
-require("nvim-ts-autotag").setup()
-require("nvim-treesitter.endwise")
-require("ts-comments").setup()
+vim.api.nvim_create_autocmd("InsertEnter", {
+  group = ts_group,
+  once = true,
+  callback = function()
+    ensure_treesitter()
+    vim.pack.add({
+      "https://github.com/RRethy/nvim-treesitter-endwise",
+      "https://github.com/windwp/nvim-ts-autotag",
+    })
+    require("nvim-ts-autotag").setup()
+    require("nvim-treesitter.endwise")
+  end,
+})

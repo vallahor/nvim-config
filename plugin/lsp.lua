@@ -1,9 +1,14 @@
 vim.pack.add({ "https://github.com/neovim/nvim-lspconfig" })
-local capabilities = require("blink.cmp").get_lsp_capabilities()
-
-vim.lsp.config("*", {
-  capabilities = capabilities,
-})
+local blink_caps_set = false
+local function ensure_blink_capabilities()
+  if blink_caps_set then
+    return
+  end
+  blink_caps_set = true
+  vim.lsp.config("*", {
+    capabilities = require("blink.cmp").get_lsp_capabilities(),
+  })
+end
 
 vim.diagnostic.config({
   update_in_insert = false,
@@ -57,6 +62,11 @@ end
 
 local lsp_group = vim.api.nvim_create_augroup("UserLsp", { clear = true })
 
+vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+  group = lsp_group,
+  once = true,
+  callback = ensure_blink_capabilities,
+})
 vim.api.nvim_create_autocmd("LspAttach", {
   group = lsp_group,
   callback = function(args)
@@ -179,6 +189,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
   once = true,
   callback = function()
     vim.schedule(function()
+      ensure_blink_capabilities()
       vim.pack.add({ "https://github.com/mason-org/mason.nvim" })
       require("mason").setup()
 

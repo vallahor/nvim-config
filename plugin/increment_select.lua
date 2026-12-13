@@ -1,6 +1,5 @@
 local v = vim.v
 local cmd = vim.cmd
-local treesitter = vim.treesitter
 
 local keymap_set = vim.keymap.set
 local normal = cmd.normal
@@ -16,8 +15,6 @@ local get_col = vim.fn.col
 local setpos = vim.fn.setpos
 local line = vim.fn.line
 
-local get_parser = treesitter.get_parser
-local ts_select = treesitter.select
 
 ---@type { [1]: integer, [2]: integer, [3]: integer, [4]: integer }[]
 local stack = {}
@@ -49,7 +46,7 @@ local function decrement_selection()
 end
 
 local function increment_selection()
-  if not get_parser(nil, nil, { error = false }) then
+  if not vim.treesitter.get_parser(nil, nil, { error = false }) then
     return
   end
 
@@ -74,7 +71,7 @@ local function increment_selection()
   local cline, ccol = line("."), get_col(".")
 
   restoring = true
-  ts_select("parent", v.count1)
+  vim.treesitter.select("parent", v.count1)
   restoring = false
 
   if #stack == 0 or line("v") ~= vline or get_col("v") ~= vcol or line(".") ~= cline or get_col(".") ~= ccol then

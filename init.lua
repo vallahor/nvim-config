@@ -1,3 +1,4 @@
+vim.loader.enable()
 local g = vim.g
 local cmd = vim.cmd
 local opt = vim.opt
@@ -17,7 +18,11 @@ local nvim_win_close = vim.api.nvim_win_close
 local nvim_create_autocmd = vim.api.nvim_create_autocmd
 local nvim_create_augroup = vim.api.nvim_create_augroup
 
-local snippet_stop = vim.snippet.stop
+local function snippet_stop()
+  if package.loaded["vim.snippet"] then
+    vim.snippet.stop()
+  end
+end
 
 g.user_guicursor_default = "n:block-Cursor,i-ci-c:block-iCursor,v:block-vCursor"
 g.user_guicursor_hidden = g.user_guicursor_default .. ",a:CursorHidden/lCursorHidden"
