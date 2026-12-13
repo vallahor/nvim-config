@@ -1,5 +1,5 @@
--- vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
-vim.opt.rtp:prepend(vim.fn.expand("~/projects/delite.nvim"))
+vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
+-- vim.opt.rtp:prepend(vim.fn.expand("~/projects/delite.nvim"))
 local delite = require("delite")
 delite.setup({})
 
