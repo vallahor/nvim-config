@@ -295,12 +295,8 @@ nvim_create_autocmd("FileType", {
 nvim_create_autocmd("FileType", {
   group = init_group,
   pattern = {
-    "eex",
-    "heex",
-    "elixir",
     "html",
     "lua",
-    "vue",
     "svelte",
   },
   callback = function(args)

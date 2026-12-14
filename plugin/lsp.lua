@@ -199,7 +199,6 @@ vim.api.nvim_create_autocmd("VimEnter", {
           "basedpyright",
           "clangd",
           "emmylua_ls",
-          "expert",
           "html",
           "jsonls",
           "rust_analyzer",

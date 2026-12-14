@@ -12,7 +12,6 @@ local next_word_key = is_macos and "<M-Del>" or "<C-Del>"
 delite.insert_default_pairs_priority({ left = "%{", right = "}" }, { not_filetypes = { "lua" } })
 
 delite.edit_default_pairs("'", { not_filetypes = { "ocaml", "rust" } })
-delite.insert_rule({ left = '~%u"""', right = '"""' }, { filetypes = { "elixir" } })
 -- delite.remove_pattern_from_default_pairs("<")
 
 -- Native multicursor: Lua/API edits in Insert mode do not cascade to the
