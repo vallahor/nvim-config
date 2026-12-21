@@ -1,4 +1,5 @@
-vim.pack.add({ "https://github.com/vallahor/galfo" })
+-- vim.pack.add({ "https://github.com/vallahor/galfo" })
+vim.opt.rtp:prepend(vim.fn.expand("~/projects/galfo"))
 
 local galfo_group = vim.api.nvim_create_augroup("UserGalfo", { clear = true })
 
