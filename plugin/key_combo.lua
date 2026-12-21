@@ -1,4 +1,4 @@
-local kc = require("key_combo")
+local kc = require("user.key_combo")
 
 kc.clear()
 kc.setup({ timeout = 100 })
