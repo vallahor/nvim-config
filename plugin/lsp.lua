@@ -1,39 +1,56 @@
-vim.pack.add({ "https://github.com/neovim/nvim-lspconfig" })
-local blink_caps_set = false
-local function ensure_blink_capabilities()
-  if blink_caps_set then
-    return
-  end
-  blink_caps_set = true
-  vim.lsp.config("*", {
-    capabilities = require("blink.cmp").get_lsp_capabilities(),
-  })
-end
+local lsp_group = vim.api.nvim_create_augroup("UserLsp", { clear = true })
 
-vim.diagnostic.config({
-  update_in_insert = false,
-  severity_sort = true,
-  virtual_text = {
-    prefix = "",
-  },
-  float = {
-    show_header = false,
-  },
-  signs = {
-    linehl = {
-      [vim.diagnostic.severity.ERROR] = "DiagnosticLinehlError",
-      [vim.diagnostic.severity.WARN] = "DiagnosticLinehlWarn",
-      [vim.diagnostic.severity.INFO] = "DiagnosticLinehlInfo",
-      [vim.diagnostic.severity.HINT] = "DiagnosticLinehlHint",
+local mason_servers = {
+  "basedpyright",
+  "clangd",
+  "emmylua_ls",
+  "html",
+  "jsonls",
+  "rust_analyzer",
+  "svelte",
+  -- "tsgo",
+  "ts_ls",
+  "ols",
+  "zls",
+  "cssls",
+  "tailwindcss",
+}
+
+local mason_formatters = {
+  "gdscript-formatter",
+  "prettier",
+  "prettierd",
+  "ruff",
+  "rustywind",
+  "stylua",
+}
+
+-- Static capabilities matching blink.cmp so LSP setup does not force-load blink.cmp before InsertEnter.
+local blink_capabilities = {
+  textDocument = {
+    completion = {
+      completionItem = {
+        commitCharactersSupport = false,
+        deprecatedSupport = true,
+        documentationFormat = { "markdown", "plaintext" },
+        insertReplaceSupport = true,
+        insertTextModeSupport = { valueSet = { 1 } },
+        labelDetailsSupport = true,
+        preselectSupport = false,
+        resolveSupport = {
+          properties = { "documentation", "detail", "additionalTextEdits", "command", "data" },
+        },
+        snippetSupport = true,
+        tagSupport = { valueSet = { 1 } },
+      },
+      completionList = {
+        itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" },
+      },
+      contextSupport = true,
+      insertTextMode = 1,
     },
-    numhl = {
-      [vim.diagnostic.severity.ERROR] = "DiagnosticNumhlError",
-      [vim.diagnostic.severity.WARN] = "DiagnosticNumhlWarn",
-      [vim.diagnostic.severity.INFO] = "DiagnosticNumhlInfo",
-      [vim.diagnostic.severity.HINT] = "DiagnosticNumhlHint",
-    },
   },
-})
+}
 
 local function go_to_definition()
   local from = vim.fn.getpos(".")
@@ -59,73 +76,6 @@ local function go_to_definition()
     end,
   })
 end
-
-local lsp_group = vim.api.nvim_create_augroup("UserLsp", { clear = true })
-
-vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
-  group = lsp_group,
-  once = true,
-  callback = ensure_blink_capabilities,
-})
-vim.api.nvim_create_autocmd("LspAttach", {
-  group = lsp_group,
-  callback = function(args)
-    local opts = { buf = args.buf }
-    vim.keymap.set("n", "gd", go_to_definition, opts)
-    vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)
-    vim.keymap.set("n", "<c-a>", vim.lsp.buf.code_action, opts)
-    vim.keymap.set("n", "K", function()
-      vim.lsp.buf.hover({ silent = true })
-    end, opts)
-    vim.keymap.set("n", "&", vim.diagnostic.open_float, opts)
-    vim.keymap.set("n", "<f2>", vim.lsp.buf.rename, opts)
-  end,
-})
-
-vim.lsp.enable({ "gdscript", "nushell" })
-
-vim.lsp.document_color.enable(true, nil, { style = "● " })
-vim.lsp.semantic_tokens.enable(false)
-
-local emmylua_library = {
-  vim.env.VIMRUNTIME,
-  vim.fn.stdpath("data") .. "/site/pack/core/opt",
-}
-local lspconfig_lua = vim.api.nvim_get_runtime_file("lua/lspconfig", false)[1]
-if lspconfig_lua then
-  emmylua_library[#emmylua_library + 1] = lspconfig_lua
-end
-
-vim.lsp.config("emmylua_ls", {
-  settings = {
-    emmylua = {
-      runtime = {
-        version = "LuaJIT",
-      },
-      workspace = {
-        library = emmylua_library,
-        checkThirdParty = false,
-      },
-      diagnostics = {
-        globals = { "vim" },
-      },
-    },
-  },
-})
-
--- vim.lsp.config("tsgo", {
---   init_options = {
---     hostInfo = "neovim",
---     plugins = {
---       {
---         name = "typescript-svelte-plugin",
---         location = vim.fn.stdpath("data")
---           .. "/mason/packages/svelte-language-server/node_modules/typescript-svelte-plugin",
---         enableForWorkspaceTypeScriptVersions = true,
---       },
---     },
---   },
--- })
 
 local function python_path(root_dir)
   if not root_dir then
@@ -154,78 +104,185 @@ local function python_path(root_dir)
   end
 end
 
-vim.lsp.config("basedpyright", {
-  filetypes = { "python" },
-  root_markers = {
-    "manage.py",
-    "pyrightconfig.json",
-    "pyproject.toml",
-    "setup.py",
-    "setup.cfg",
-    "requirements.txt",
-    "Pipfile",
-    ".git",
-  },
-  before_init = function(_, config)
-    local path = python_path(config.root_dir)
-    if path then
-      config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
-        python = { pythonPath = path },
-      })
-    end
-  end,
-  settings = {
-    basedpyright = {
-      analysis = {
-        typeCheckingMode = "basic",
-        diagnosticMode = "openFilesOnly",
+local lsp_loaded = false
+local function setup_lsp()
+  if lsp_loaded then
+    return
+  end
+  lsp_loaded = true
+
+  vim.cmd.packadd("nvim-lspconfig")
+
+  vim.diagnostic.config({
+    update_in_insert = false,
+    severity_sort = true,
+    virtual_text = {
+      prefix = "",
+    },
+    float = {
+      show_header = false,
+    },
+    signs = {
+      linehl = {
+        [vim.diagnostic.severity.ERROR] = "DiagnosticLinehlError",
+        [vim.diagnostic.severity.WARN] = "DiagnosticLinehlWarn",
+        [vim.diagnostic.severity.INFO] = "DiagnosticLinehlInfo",
+        [vim.diagnostic.severity.HINT] = "DiagnosticLinehlHint",
+      },
+      numhl = {
+        [vim.diagnostic.severity.ERROR] = "DiagnosticNumhlError",
+        [vim.diagnostic.severity.WARN] = "DiagnosticNumhlWarn",
+        [vim.diagnostic.severity.INFO] = "DiagnosticNumhlInfo",
+        [vim.diagnostic.severity.HINT] = "DiagnosticNumhlHint",
       },
     },
-  },
-})
+  })
 
-vim.api.nvim_create_autocmd("VimEnter", {
+  vim.lsp.config("*", {
+    capabilities = vim.tbl_deep_extend("force", vim.lsp.protocol.make_client_capabilities(), blink_capabilities),
+  })
+
+  local emmylua_library = {
+    vim.env.VIMRUNTIME,
+    vim.fn.stdpath("data") .. "/site/pack/core/opt",
+  }
+  local lspconfig_lua = vim.api.nvim_get_runtime_file("lua/lspconfig", false)[1]
+  if lspconfig_lua then
+    emmylua_library[#emmylua_library + 1] = lspconfig_lua
+  end
+
+  vim.lsp.config("emmylua_ls", {
+    settings = {
+      emmylua = {
+        runtime = {
+          version = "LuaJIT",
+        },
+        workspace = {
+          library = emmylua_library,
+          checkThirdParty = false,
+        },
+        diagnostics = {
+          globals = { "vim" },
+        },
+      },
+    },
+  })
+
+  -- vim.lsp.config("tsgo", {
+  --   init_options = {
+  --     hostInfo = "neovim",
+  --     plugins = {
+  --       {
+  --         name = "typescript-svelte-plugin",
+  --         location = vim.fn.stdpath("data")
+  --           .. "/mason/packages/svelte-language-server/node_modules/typescript-svelte-plugin",
+  --         enableForWorkspaceTypeScriptVersions = true,
+  --       },
+  --     },
+  --   },
+  -- })
+
+  vim.lsp.config("basedpyright", {
+    filetypes = { "python" },
+    root_markers = {
+      "manage.py",
+      "pyrightconfig.json",
+      "pyproject.toml",
+      "setup.py",
+      "setup.cfg",
+      "requirements.txt",
+      "Pipfile",
+      ".git",
+    },
+    before_init = function(_, config)
+      local path = python_path(config.root_dir)
+      if path then
+        config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+          python = { pythonPath = path },
+        })
+      end
+    end,
+    settings = {
+      basedpyright = {
+        analysis = {
+          typeCheckingMode = "basic",
+          diagnosticMode = "openFilesOnly",
+        },
+      },
+    },
+  })
+
+  vim.lsp.document_color.enable(true, nil, { style = "● " })
+  vim.lsp.semantic_tokens.enable(false)
+
+  local enabled_servers = vim.list_extend({ "gdscript", "nushell" }, mason_servers)
+  vim.lsp.enable(enabled_servers)
+end
+
+vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
   group = lsp_group,
   once = true,
-  callback = function()
-    vim.schedule(function()
-      ensure_blink_capabilities()
-      vim.pack.add({ "https://github.com/mason-org/mason.nvim" })
-      require("mason").setup()
+  callback = setup_lsp,
+})
 
-      vim.pack.add({ "https://github.com/mason-org/mason-lspconfig.nvim" })
-      require("mason-lspconfig").setup({
-        ensure_installed = {
-          "basedpyright",
-          "clangd",
-          "emmylua_ls",
-          "html",
-          "jsonls",
-          "rust_analyzer",
-          "svelte",
-          -- "tsgo",
-          "ts_ls",
-          "ols",
-          "zls",
-          "cssls",
-          "tailwindcss",
-        },
-        automatic_enable = {
-          exclude = { "ruff" },
-        },
-      })
-
-      vim.pack.add({ "https://github.com/zapling/mason-conform.nvim" })
-      require("mason-conform").setup({
-        ensure_installed = {
-          "gdscript-formatter",
-          "prettier",
-          "prettierd",
-          "ruff",
-          "rustywind",
-          "stylua",
-        },
-      })
-    end)
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = lsp_group,
+  callback = function(args)
+    local opts = { buf = args.buf }
+    vim.keymap.set("n", "gd", go_to_definition, opts)
+    vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)
+    vim.keymap.set("n", "<c-a>", vim.lsp.buf.code_action, opts)
+    vim.keymap.set("n", "K", function()
+      vim.lsp.buf.hover({ silent = true })
+    end, opts)
+    vim.keymap.set("n", "&", vim.diagnostic.open_float, opts)
+    vim.keymap.set("n", "<f2>", vim.lsp.buf.rename, opts)
   end,
 })
+
+local mason_loaded = false
+local mason_cmds = {
+  "Mason",
+  "MasonUpdate",
+  "MasonInstall",
+  "MasonUninstall",
+  "MasonUninstallAll",
+  "MasonLog",
+}
+
+local function setup_mason()
+  if mason_loaded then
+    return
+  end
+  mason_loaded = true
+
+  for _, name in ipairs(mason_cmds) do
+    pcall(vim.api.nvim_del_user_command, name)
+  end
+
+  setup_lsp()
+  vim.cmd.packadd("conform.nvim")
+  vim.cmd.packadd("mason.nvim")
+  require("mason").setup()
+
+  vim.cmd.packadd("mason-lspconfig.nvim")
+  require("mason-lspconfig").setup({
+    ensure_installed = mason_servers,
+    automatic_enable = {
+      exclude = { "ruff" },
+    },
+  })
+
+  vim.cmd.packadd("mason-conform.nvim")
+  require("mason-conform").setup({
+    ensure_installed = mason_formatters,
+  })
+end
+
+for _, name in ipairs(mason_cmds) do
+  vim.api.nvim_create_user_command(name, function(opts)
+    setup_mason()
+    local cmd_str = name .. (opts.bang and "!" or "") .. (opts.args ~= "" and (" " .. opts.args) or "")
+    vim.cmd(cmd_str)
+  end, { nargs = "*", bang = true })
+end

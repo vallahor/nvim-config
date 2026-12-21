@@ -1,18 +1,4 @@
 local ts_group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true })
-
-vim.api.nvim_create_autocmd("PackChanged", {
-  group = ts_group,
-  callback = function(ev)
-    local name, kind = ev.data.spec.name, ev.data.kind
-    if name == "nvim-treesitter" and kind == "update" then
-      if not ev.data.active then
-        vim.cmd.packadd("nvim-treesitter")
-      end
-      vim.cmd("TSUpdate")
-    end
-  end,
-})
-
 local languages = {
   "bash",
   "blade",
@@ -63,10 +49,8 @@ local function ensure_treesitter()
   end
   ts_loaded = true
 
-  vim.pack.add({
-    "https://github.com/nvim-treesitter/nvim-treesitter",
-    "https://github.com/folke/ts-comments.nvim",
-  })
+  vim.cmd.packadd("nvim-treesitter")
+  vim.cmd.packadd("ts-comments.nvim")
 
   enabled_ft = {}
   for _, parser in ipairs(languages) do
@@ -117,10 +101,8 @@ vim.api.nvim_create_autocmd("InsertEnter", {
   once = true,
   callback = function()
     ensure_treesitter()
-    vim.pack.add({
-      "https://github.com/RRethy/nvim-treesitter-endwise",
-      "https://github.com/windwp/nvim-ts-autotag",
-    })
+    vim.cmd.packadd("nvim-treesitter-endwise")
+    vim.cmd.packadd("nvim-ts-autotag")
     require("nvim-ts-autotag").setup()
     require("nvim-treesitter.endwise")
   end,

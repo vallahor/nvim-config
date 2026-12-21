@@ -1,18 +1,4 @@
 local fff_group = vim.api.nvim_create_augroup("UserFff", { clear = true })
-
-vim.api.nvim_create_autocmd("PackChanged", {
-  group = fff_group,
-  callback = function(ev)
-    local name, kind = ev.data.spec.name, ev.data.kind
-    if name == "fff" and (kind == "install" or kind == "update") then
-      if not ev.data.active then
-        vim.cmd.packadd("fff")
-      end
-      require("fff.download").download_or_build_binary()
-    end
-  end,
-})
-
 local fff_mod = nil
 
 local function get_fff()
@@ -20,7 +6,7 @@ local function get_fff()
     return fff_mod
   end
 
-  vim.pack.add({ "https://github.com/dmtrKovalenko/fff" })
+  vim.cmd.packadd("fff")
   local fff = require("fff")
   fff.setup({
     lazy_sync = true,

@@ -1,18 +1,27 @@
-vim.pack.add({ "https://github.com/vallahor/delite.nvim" })
--- vim.opt.rtp:prepend(vim.fn.expand("~/projects/delite.nvim"))
-local delite = require("delite")
-delite.setup({})
+local delite_mod = nil
+
+local function get_delite()
+  if delite_mod then
+    return delite_mod
+  end
+
+  vim.cmd.packadd("delite.nvim")
+  -- vim.opt.rtp:prepend(vim.fn.expand("~/projects/delite.nvim"))
+  local delite = require("delite")
+  delite.setup({})
+
+  -- delite.insert_pattern({ pattern = "__[%u%l]+__" })
+  delite.insert_default_pairs_priority({ left = "%{", right = "}" }, { not_filetypes = { "lua" } })
+  delite.edit_default_pairs("'", { not_filetypes = { "ocaml", "rust" } })
+  -- delite.remove_pattern_from_default_pairs("<")
+
+  delite_mod = delite
+  return delite
+end
 
 local is_macos = vim.uv.os_uname().sysname == "Darwin"
 local previous_word_keys = is_macos and { "<M-BS>", "<C-BS>" } or { "<C-BS>" }
 local next_word_key = is_macos and "<M-Del>" or "<C-Del>"
-
--- delite.insert_pattern({ pattern = "__[%u%l]+__" })
-
-delite.insert_default_pairs_priority({ left = "%{", right = "}" }, { not_filetypes = { "lua" } })
-
-delite.edit_default_pairs("'", { not_filetypes = { "ocaml", "rust" } })
--- delite.remove_pattern_from_default_pairs("<")
 
 -- Native multicursor: Lua/API edits in Insert mode do not cascade to the
 -- other cursors, so apply them at each cursor here.
@@ -25,7 +34,7 @@ local primary_ns = vim.api.nvim_create_namespace("user.delite.primary")
 
 -- Run a delite action at every cursor, from the last cursor to the first, so
 -- an edit never shifts a cursor that is still waiting for its turn.
-local function on_each_cursor(action)
+local function on_each_cursor(delite, action)
   local primary = vim.api.nvim_win_get_cursor(0)
   local primary_id = vim.api.nvim_buf_set_extmark(0, primary_ns, primary[1] - 1, primary[2], {})
 
@@ -69,20 +78,28 @@ local function on_each_cursor(action)
   end
 end
 
-local function mc_map(mode, lhs, action)
+local function mc_map(mode, lhs, action_name)
   vim.keymap.set(mode, lhs, function()
+    local delite = get_delite()
+    local action = delite[action_name]
     if mc_active() and not vim.v.cascading then
-      on_each_cursor(action)
+      on_each_cursor(delite, action)
     else
       action()
     end
   end)
 end
 
-mc_map("i", next_word_key, delite.next_word)
+vim.api.nvim_create_autocmd("InsertEnter", {
+  group = vim.api.nvim_create_augroup("UserDelite", { clear = true }),
+  once = true,
+  callback = get_delite,
+})
+
+mc_map("i", next_word_key, "next_word")
 for _, key in ipairs(previous_word_keys) do
-  mc_map("i", key, delite.previous_word)
-  mc_map("n", key, delite.previous_word_normal_mode)
+  mc_map("i", key, "previous_word")
+  mc_map("n", key, "previous_word_normal_mode")
 end
 
 -- delite.previous() ends in feedkeys("<bs>") for most chars, so with cursors
@@ -93,12 +110,16 @@ vim.keymap.set("i", "<bs>", function()
   end
   return "<cmd>lua require('delite').previous()<cr>"
 end, { expr = true })
--- vim.keymap.set("i", "<del>", delite.next)
+-- vim.keymap.set("i", "<del>", function() get_delite().next() end)
 
-mc_map("n", next_word_key, delite.next_word_normal_mode)
+mc_map("n", next_word_key, "next_word_normal_mode")
 
-vim.keymap.set("n", "<bs>", delite.previous_normal_mode)
-vim.keymap.set("n", "<del>", delite.next_normal_mode)
+vim.keymap.set("n", "<bs>", function()
+  get_delite().previous_normal_mode()
+end)
+vim.keymap.set("n", "<del>", function()
+  get_delite().next_normal_mode()
+end)
 
-mc_map("n", "J", delite.join)
-mc_map("i", "<c-j>", delite.join)
+mc_map("n", "J", "join")
+mc_map("i", "<c-j>", "join")

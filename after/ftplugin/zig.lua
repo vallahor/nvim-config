@@ -1,14 +1,11 @@
-vim.pack.add({
-  "https://codeberg.org/ziglang/zig.vim",
-})
-
 vim.g.zig_fmt_parse_errors = 0
 vim.g.zig_fmt_autosave = 1
 
-local zig_group = vim.api.nvim_create_augroup("UserZig", { clear = true })
+local zig_group = vim.api.nvim_create_augroup("UserZig", { clear = false })
+local bufnr = vim.api.nvim_get_current_buf()
 
-local function apply_sync_code_actions(bufnr, kinds)
-  local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/codeAction" })
+local function apply_sync_code_actions(buf, kinds)
+  local clients = vim.lsp.get_clients({ bufnr = buf, method = "textDocument/codeAction" })
   if #clients == 0 then
     return
   end
@@ -16,7 +13,7 @@ local function apply_sync_code_actions(bufnr, kinds)
   local params = vim.lsp.util.make_range_params(0, clients[1].offset_encoding)
   params.context = { only = kinds, diagnostics = {} }
 
-  local results = vim.lsp.buf_request_sync(bufnr, "textDocument/codeAction", params, 1000)
+  local results = vim.lsp.buf_request_sync(buf, "textDocument/codeAction", params, 1000)
   if not results then
     return
   end
@@ -28,15 +25,16 @@ local function apply_sync_code_actions(bufnr, kinds)
       if action.edit then
         vim.lsp.util.apply_workspace_edit(action.edit, enc)
       elseif action.command and client then
-        client:exec_cmd(action.command, { bufnr = bufnr })
+        client:exec_cmd(action.command, { bufnr = buf })
       end
     end
   end
 end
 
+vim.api.nvim_clear_autocmds({ group = zig_group, buffer = bufnr })
 vim.api.nvim_create_autocmd("BufWritePre", {
   group = zig_group,
-  pattern = { "*.zig", "*.zon" },
+  buffer = bufnr,
   callback = function(ev)
     apply_sync_code_actions(ev.buf, { "source.fixAll", "source.organizeImports" })
   end,

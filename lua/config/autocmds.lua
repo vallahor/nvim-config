@@ -1,22 +1,15 @@
-local cmd = vim.cmd
 local fn = vim.fn
-local keymap_set = vim.keymap.set
+local v = vim.v
 local nvim_set_option_value = vim.api.nvim_set_option_value
+local nvim_create_augroup = vim.api.nvim_create_augroup
 local nvim_create_autocmd = vim.api.nvim_create_autocmd
 
-local init_group = vim.api.nvim_create_augroup("user_init", { clear = true })
+local init_group = nvim_create_augroup("user_init", { clear = true })
 
--- close quickfix menu after selecting choice
-nvim_create_autocmd("FileType", {
+nvim_create_autocmd("TextYankPost", {
   group = init_group,
-  pattern = { "qf" },
-  callback = function(args)
-    local function enter_and_close()
-      cmd.cc(fn.line("."))
-      cmd.cclose()
-    end
-    keymap_set("n", { "<cr>", "o" }, enter_and_close, { buf = args.buf })
-    keymap_set("n", { "q", "<esc>" }, cmd.cclose, { buf = args.buf })
+  callback = function()
+    vim.hl.hl_op({ higroup = "VisualYank", timeout = 200, priority = 999 })
   end,
 })
 
@@ -50,13 +43,43 @@ nvim_create_autocmd("FileType", {
   end,
 })
 
-local function set_gdscript_highlights()
-  vim.api.nvim_set_hl(0, "@attribute.gdscript", { fg = "#96674E" })
-  vim.api.nvim_set_hl(0, "@string.special.url.gdscript", { fg = "#9B668F" })
+-- Start Godot external-editor IPC server when opened inside a Godot project
+local cwd = fn.getcwd()
+local fs_stat = vim.uv.fs_stat
+local godot_project_path = nil
+
+for _, dir in ipairs({ cwd, vim.fs.dirname(cwd) }) do
+  if fs_stat(dir .. "/project.godot") then
+    godot_project_path = dir
+    break
+  end
 end
 
-set_gdscript_highlights()
-nvim_create_autocmd("ColorScheme", {
-  group = init_group,
-  callback = set_gdscript_highlights,
-})
+if godot_project_path then
+  local is_win = fn.has("win32") == 1
+  local mode = is_win and "tcp" or "pipe"
+  local addr = is_win and "127.0.0.1:6004" or (godot_project_path .. "/server.pipe")
+
+  local is_server_running = false
+  if is_win or fs_stat(addr) then
+    local ok, chan = pcall(fn.sockconnect, mode, addr)
+    if ok and chan and chan > 0 then
+      is_server_running = true
+      pcall(fn.chanclose, chan)
+    elseif not is_win then
+      pcall(vim.uv.fs_unlink, addr)
+    end
+  end
+
+  if not is_server_running and v.servername ~= addr then
+    local ok = pcall(fn.serverstart, addr)
+    if ok then
+      nvim_create_autocmd("VimLeavePre", {
+        group = init_group,
+        callback = function()
+          pcall(fn.serverstop, addr)
+        end,
+      })
+    end
+  end
+end

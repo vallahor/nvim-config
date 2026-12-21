@@ -1,5 +1,3 @@
-vim.pack.add({ "https://github.com/stevearc/conform.nvim" }, { load = false })
-
 local conform_mod = nil
 
 local function get_conform()

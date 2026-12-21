@@ -27,7 +27,7 @@ local function get_spider()
     return spider_mod
   end
 
-  vim.pack.add({ "https://github.com/chrisgrieser/nvim-spider" })
+  vim.cmd.packadd("nvim-spider")
   local spider = require("spider")
   spider.setup({
     skipInsignificantPunctuation = false,
@@ -94,7 +94,7 @@ local function get_various_textobjs()
     return textobjs_mod
   end
 
-  vim.pack.add({ "https://github.com/chrisgrieser/nvim-various-textobjs" })
+  vim.cmd.packadd("nvim-various-textobjs")
   local various_textobjs = require("various-textobjs")
   ---@diagnostic disable-next-line: param-type-mismatch, missing-fields
   various_textobjs.setup({

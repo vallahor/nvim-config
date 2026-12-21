@@ -2,7 +2,7 @@ vim.api.nvim_create_autocmd("InsertEnter", {
   group = vim.api.nvim_create_augroup("UserAutopairs", { clear = true }),
   once = true,
   callback = function()
-    vim.pack.add({ "https://github.com/windwp/nvim-autopairs" })
+    vim.cmd.packadd("nvim-autopairs")
     require("nvim-autopairs").setup({
       enable_check_bracket_line = true,
       enable_afterquote = false,

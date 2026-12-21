@@ -31,11 +31,18 @@ local function set_mini_highlights()
   hl(0, "MiniPickPromptPrefix", { link = "TabLineActive" })
 end
 
-set_mini_highlights()
-vim.api.nvim_create_autocmd("ColorScheme", {
-  group = mini_group,
-  callback = set_mini_highlights,
-})
+local highlights_set = false
+local function ensure_mini_highlights()
+  if highlights_set then
+    return
+  end
+  highlights_set = true
+  set_mini_highlights()
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = mini_group,
+    callback = set_mini_highlights,
+  })
+end
 
 local icons_loaded = false
 local function ensure_mini_icons()
@@ -44,7 +51,8 @@ local function ensure_mini_icons()
   end
   icons_loaded = true
 
-  vim.pack.add({ "https://github.com/echasnovski/mini.icons" })
+  ensure_mini_highlights()
+  vim.cmd.packadd("mini.icons")
   local MiniIcons = require("mini.icons")
   MiniIcons.setup()
   MiniIcons.mock_nvim_web_devicons()
@@ -74,7 +82,7 @@ local function get_mini_pick()
   end
 
   ensure_mini_icons()
-  vim.pack.add({ "https://github.com/echasnovski/mini.pick" })
+  vim.cmd.packadd("mini.pick")
   local MiniPick = require("mini.pick")
 
   local function picker_window()
@@ -145,15 +153,6 @@ local function get_mini_pick()
   return MiniPick
 end
 
-local function map_buffer_picker()
-  vim.keymap.set("n", "<Tab>", function()
-    get_mini_pick().builtin.buffers()
-  end)
-end
-
-map_buffer_picker()
-vim.api.nvim_create_autocmd("VimEnter", {
-  group = mini_group,
-  once = true,
-  callback = map_buffer_picker,
-})
+vim.keymap.set("n", "<Tab>", function()
+  get_mini_pick().builtin.buffers()
+end)

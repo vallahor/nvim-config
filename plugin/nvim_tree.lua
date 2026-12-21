@@ -1,6 +1,3 @@
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPlugin = 1
-
 local loaded = false
 
 local function setup_nvim_tree()
@@ -9,7 +6,7 @@ local function setup_nvim_tree()
   end
   loaded = true
 
-  vim.pack.add({ "https://github.com/nvim-tree/nvim-tree.lua" })
+  vim.cmd.packadd("nvim-tree.lua")
 
   local api = require("nvim-tree.api")
   local view = require("nvim-tree.view")
