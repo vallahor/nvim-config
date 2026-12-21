@@ -43,9 +43,11 @@ local function move_lines(direction)
   normal({ "gv", bang = true })
 end
 
-keymap_set("x", "<Down>", function()
-  move_lines(move_direction_down)
-end, { silent = true })
-keymap_set("x", "<Up>", function()
-  move_lines(move_direction_up)
-end, { silent = true })
+return {
+  down = function()
+    move_lines(move_direction_down)
+  end,
+  up = function()
+    move_lines(move_direction_up)
+  end,
+}

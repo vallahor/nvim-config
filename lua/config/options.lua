@@ -38,6 +38,11 @@ g.loaded_tarPlugin = 1
 g.loaded_zipPlugin = 1
 g.loaded_2html_plugin = 1
 g.loaded_tutor_mode_plugin = 1
+g.loaded_remote_plugins = 1
+g.loaded_node_provider = 0
+g.loaded_perl_provider = 0
+g.loaded_python3_provider = 0
+g.loaded_ruby_provider = 0
 -- Prevent every built-in ftplugin from creating buffer-local mappings that
 -- take precedence over global mappings such as `[` and `]`.
 g.no_plugin_maps = 1

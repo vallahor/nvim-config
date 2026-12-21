@@ -1,6 +1,3 @@
--- vim.pack.add({ "https://github.com/vallahor/galfo" })
-vim.opt.rtp:prepend(vim.fn.expand("~/projects/galfo"))
-
 local galfo_group = vim.api.nvim_create_augroup("UserGalfo", { clear = true })
 
 local function build_highlights(galfo)
@@ -31,6 +28,13 @@ vim.api.nvim_create_autocmd("VimEnter", {
   group = galfo_group,
   once = true,
   callback = function()
+    local local_galfo = vim.fn.expand("~/projects/galfo")
+    if vim.uv.fs_stat(local_galfo) then
+      vim.opt.rtp:prepend(local_galfo)
+    else
+      vim.cmd.packadd("galfo")
+    end
+
     local galfo = require("galfo")
     local hl = build_highlights(galfo)
 

@@ -15,11 +15,15 @@ vim.api.nvim_create_autocmd("PackChanged", {
         vim.cmd.packadd("fff")
       end
       require("fff.download").download_or_build_binary()
-    elseif name == "nvim-treesitter" and kind == "update" then
+    elseif name == "nvim-treesitter" then
       if not ev.data.active then
         vim.cmd.packadd("nvim-treesitter")
       end
-      vim.cmd("TSUpdate")
+      if kind == "update" then
+        vim.cmd("TSUpdate")
+      elseif kind == "install" and vim.fn.exists(":TSInstallMissing") == 2 then
+        vim.cmd("TSInstallMissing")
+      end
     end
   end,
 })

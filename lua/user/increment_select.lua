@@ -90,5 +90,7 @@ nvim_create_autocmd("ModeChanged", {
   end,
 })
 
-keymap_set({ "n", "x", "o" }, "M", decrement_selection)
-keymap_set({ "n", "x", "o" }, "m", increment_selection)
+return {
+  increment = increment_selection,
+  decrement = decrement_selection,
+}

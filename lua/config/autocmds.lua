@@ -42,6 +42,21 @@ nvim_create_autocmd("FileType", {
     nvim_set_option_value("tabstop", 2, { buf = args.buf })
   end,
 })
+nvim_create_autocmd("FileType", {
+  group = init_group,
+  pattern = {
+    "gdresource",
+    "gdscript",
+    "gdshader",
+  },
+  callback = function(args)
+    nvim_set_option_value("expandtab", false, { buf = args.buf })
+    nvim_set_option_value("tabstop", 4, { buf = args.buf })
+    nvim_set_option_value("shiftwidth", 4, { buf = args.buf })
+    nvim_set_option_value("autoindent", true, { buf = args.buf })
+    nvim_set_option_value("smartindent", false, { buf = args.buf })
+  end,
+})
 
 -- Start Godot external-editor IPC server when opened inside a Godot project
 local cwd = fn.getcwd()

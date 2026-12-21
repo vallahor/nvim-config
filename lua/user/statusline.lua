@@ -164,6 +164,7 @@ nvim_create_autocmd("ColorScheme", {
 })
 
 nvim_create_autocmd("ModeChanged", {
+  group = group,
   callback = function()
     local new_mode = vim.v.event.new_mode or nvim_get_mode().mode
     local cur = nvim_get_current_win()

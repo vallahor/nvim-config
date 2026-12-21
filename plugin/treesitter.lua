@@ -62,28 +62,37 @@ local function ensure_treesitter()
   ts_indentexpr = require("nvim-treesitter").indentexpr
   require("ts-comments").setup()
 
-  vim.schedule(function()
-    local already_installed = require("nvim-treesitter").get_installed()
-
-    local parsers_to_install = {}
-    for i = 1, #languages do
-      local parser = languages[i]
-      if not vim.tbl_contains(already_installed, parser) then
-        parsers_to_install[#parsers_to_install + 1] = parser
-      end
-    end
-
-    if #parsers_to_install > 0 then
-      require("nvim-treesitter").install(parsers_to_install)
-    end
-  end)
 end
+
+local function install_missing_parsers()
+  ensure_treesitter()
+  local installed = {}
+  for _, parser in ipairs(require("nvim-treesitter").get_installed()) do
+    installed[parser] = true
+  end
+
+  local missing = {}
+  for i = 1, #languages do
+    local parser = languages[i]
+    if not installed[parser] then
+      missing[#missing + 1] = parser
+    end
+  end
+
+  if #missing > 0 then
+    require("nvim-treesitter").install(missing)
+  end
+end
+
+vim.api.nvim_create_user_command("TSInstallMissing", install_missing_parsers, {
+  desc = "Install missing configured Treesitter parsers",
+})
 
 vim.api.nvim_create_autocmd("FileType", {
   group = ts_group,
   callback = function(ev)
     local ft = vim.bo[ev.buf].filetype
-    if ft == "" then
+    if ft == "" or vim.bo[ev.buf].buftype ~= "" then
       return
     end
     ensure_treesitter()

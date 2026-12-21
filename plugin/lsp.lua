@@ -142,23 +142,40 @@ local function setup_lsp()
     capabilities = vim.tbl_deep_extend("force", vim.lsp.protocol.make_client_capabilities(), blink_capabilities),
   })
 
-  local emmylua_library = {
-    vim.env.VIMRUNTIME,
-    vim.fn.stdpath("data") .. "/site/pack/core/opt",
-  }
+  local config_root = vim.fs.normalize(vim.fn.stdpath("config"))
+  local projects_root = vim.fs.normalize(vim.fn.expand("~/projects"))
+  local pack_opt_dir = vim.fn.stdpath("data") .. "/site/pack/core/opt"
   local lspconfig_lua = vim.api.nvim_get_runtime_file("lua/lspconfig", false)[1]
-  if lspconfig_lua then
-    emmylua_library[#emmylua_library + 1] = lspconfig_lua
-  end
 
   vim.lsp.config("emmylua_ls", {
+    before_init = function(_, config)
+      local library = { vim.env.VIMRUNTIME }
+      local root = config.root_dir and vim.fs.normalize(config.root_dir) or ""
+      if
+        root == config_root
+        or vim.startswith(root, config_root .. "/")
+        or vim.startswith(root, projects_root .. "/")
+      then
+        library[#library + 1] = pack_opt_dir
+        if lspconfig_lua then
+          library[#library + 1] = lspconfig_lua
+        end
+      end
+      config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+        emmylua = {
+          workspace = {
+            library = library,
+          },
+        },
+      })
+    end,
     settings = {
       emmylua = {
         runtime = {
           version = "LuaJIT",
         },
         workspace = {
-          library = emmylua_library,
+          library = { vim.env.VIMRUNTIME },
           checkThirdParty = false,
         },
         diagnostics = {
@@ -217,12 +234,28 @@ local function setup_lsp()
 
   local enabled_servers = vim.list_extend({ "gdscript", "nushell" }, mason_servers)
   vim.lsp.enable(enabled_servers)
+
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if
+      vim.api.nvim_buf_is_loaded(buf)
+      and vim.bo[buf].filetype ~= ""
+      and #vim.lsp.get_clients({ bufnr = buf }) == 0
+    then
+      vim.api.nvim_exec_autocmds("FileType", {
+        group = "nvim.lsp.enable",
+        buffer = buf,
+        modeline = false,
+      })
+    end
+  end
 end
 
-vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
   group = lsp_group,
   once = true,
-  callback = setup_lsp,
+  callback = function()
+    vim.schedule(setup_lsp)
+  end,
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {

@@ -58,6 +58,10 @@ local matches = {}
 
 local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
 local function mc_active()
+  local mc = package.loaded["user.multi_cursors"]
+  if type(mc) == "table" and mc.is_active then
+    return mc.is_active()
+  end
   return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0
 end
 

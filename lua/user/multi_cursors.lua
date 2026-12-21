@@ -11,6 +11,9 @@ end
 
 -- HIGHLIGHTS --
 local mc_group = api.nvim_create_augroup("UserMultiCursors", { clear = true })
+local mc_insert_group = api.nvim_create_augroup("UserMultiCursorsInsert", { clear = true })
+local mc_insert_attached = false
+local mc_is_active = false
 
 local function set_highlights()
   api.nvim_set_hl(0, "MCursor", { link = "Cursor" })
@@ -47,18 +50,39 @@ local function clear_overlays()
   last_overlay_key = nil
 end
 
-local function refresh_overlays()
+local refresh_overlays
+
+local function set_insert_tracking(enabled)
+  if enabled == mc_insert_attached then
+    return
+  end
+  mc_insert_attached = enabled
+  if enabled then
+    api.nvim_create_autocmd({ "CursorMovedI", "TextChangedI" }, {
+      group = mc_insert_group,
+      callback = refresh_overlays,
+    })
+  else
+    api.nvim_clear_autocmds({ group = mc_insert_group })
+  end
+end
+
+refresh_overlays = function()
   if vim.v.cascading then
     return
   end
 
   if not active() then
+    mc_is_active = false
+    set_insert_tracking(false)
     if #mc_matches > 0 then
       clear_overlays()
     end
     return
   end
 
+  mc_is_active = true
+  set_insert_tracking(true)
   local win = api.nvim_get_current_win()
   local buf = api.nvim_win_get_buf(win)
   local cursor_marks = api.nvim_buf_get_extmarks(buf, mc_cursor_ns, 0, -1, {})
@@ -122,7 +146,7 @@ local function refresh_overlays()
   add("MCursorVisual", selection_pos, 999)
 end
 
-api.nvim_create_autocmd({ "SafeState", "CursorMovedI", "TextChangedI" }, {
+api.nvim_create_autocmd("SafeState", {
   group = mc_group,
   callback = refresh_overlays,
 })
@@ -363,6 +387,9 @@ local previous_esc = fn.maparg("<esc>", "n", false, true)
 keymap("n", "<esc>", function()
   if active() then
     api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+    mc_is_active = false
+    set_insert_tracking(false)
+    clear_overlays()
   elseif type(previous_esc.callback) == "function" then
     previous_esc.callback()
   else
@@ -379,3 +406,8 @@ keymap("n", "<c-m>", layer("1q=", ""), { expr = true })
 keymap("n", "<c-p>", layer('"*p', "<c-p>"), { expr = true })
 keymap("n", "<c-P>", layer('"*P', "<c-P>"), { expr = true })
 keymap("x", "<c-p>", layer('"*P', "<c-p>"), { expr = true })
+return {
+  is_active = function()
+    return mc_is_active
+  end,
+}
